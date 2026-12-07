@@ -3,6 +3,7 @@
 import { useState } from "react";
 import axios from "axios";
 import { useRouter } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,8 +15,28 @@ import {
   Mail,
   Lock,
   User2,
-  Sparkles,
 } from "lucide-react";
+
+const fadeUp = {
+  hidden: { opacity: 0, y: 14 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.55,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  },
+};
+
+const formContainer = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.07,
+    },
+  },
+};
 
 export function LoginForm({ role = "customer" }) {
   const router = useRouter();
@@ -27,15 +48,16 @@ export function LoginForm({ role = "customer" }) {
     email: "",
     password: "",
   });
+  const prefersReducedMotion = useReducedMotion();
 
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-// console.log("CLIENT ID:", process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID);
+  const API_BASE =
+    process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
   // =========================
   // EMAIL/PASSWORD LOGIN
   // =========================
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setMessage("");
 
     try {
@@ -49,16 +71,17 @@ export function LoginForm({ role = "customer" }) {
         },
         {
           headers: { "Content-Type": "application/json" },
-        },
+        }
       );
 
       if (response.data.success) {
         const userFromDB = response.data.user;
-        const actualRole = userFromDB.role || userFromDB.userType || "customer";
+        const actualRole =
+          userFromDB.role || userFromDB.userType || "customer";
 
         if (actualRole !== selectedRole) {
           setMessage(
-            `❌ Role mismatch! You are registered as "${actualRole}" but trying to login as "${selectedRole}". Please select the correct role.`,
+            `❌ Role mismatch! You are registered as "${actualRole}" but trying to login as "${selectedRole}". Please select the correct role.`
           );
           setLoading(false);
           return;
@@ -91,7 +114,9 @@ export function LoginForm({ role = "customer" }) {
         } else if (error.response.status === 401) {
           setMessage("❌ Incorrect password.");
         } else {
-          setMessage(`❌ ${error.response.data.message || "Login failed."}`);
+          setMessage(
+            `❌ ${error.response.data.message || "Login failed."}`
+          );
         }
       } else {
         setMessage("❌ Unable to connect to the server.");
@@ -123,7 +148,7 @@ export function LoginForm({ role = "customer" }) {
         },
         {
           headers: { "Content-Type": "application/json" },
-        },
+        }
       );
 
       if (response.data.success) {
@@ -151,7 +176,7 @@ export function LoginForm({ role = "customer" }) {
 
     if (actualRole !== selectedRole) {
       setMessage(
-        `❌ Role mismatch! Registered as "${actualRole}", selected "${selectedRole}"`,
+        `❌ Role mismatch! Registered as "${actualRole}", selected "${selectedRole}"`
       );
       return;
     }
@@ -187,160 +212,227 @@ export function LoginForm({ role = "customer" }) {
   };
 
   return (
-    <div className="relative w-full flex items-center justify-center">
-      {/* Background glow (compact) */}
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-        <div className="absolute -top-24 -right-16 h-48 w-48 rounded-full bg-teal-500/10 blur-3xl" />
-        <div className="absolute -bottom-28 -left-10 h-56 w-56 rounded-full bg-emerald-500/5 blur-3xl" />
-      </div>
-
+    <motion.div
+      initial="hidden"
+      animate="visible"
+      variants={formContainer}
+      className="w-full max-w-sm"
+    >
       <form
         onSubmit={handleSubmit}
-        className="relative bg-gradient-to-b from-gray-900/80 via-gray-900/90 to-black/90 backdrop-blur-2xl border border-gray-800/80 shadow-[0_18px_45px_rgba(0,0,0,0.65)] rounded-3xl px-4 sm:px-6 py-4 sm:py-5 space-y-4 sm:space-y-5 w-full max-w-md hover:border-gray-700/70 transition-all duration-200 hover:-translate-y-0.5"
+        className="w-full border border-white/[0.07] bg-[#0A0B0D] p-5 sm:p-6"
       >
-        {/* Top accent line */}
-        <div className="absolute inset-x-10 -top-px h-px bg-gradient-to-r from-transparent via-teal-500/60 to-transparent" />
-
-        {/* 🔵 GOOGLE LOGIN */}
-
-        {/* Header */}
-        <div className="text-center mb-1 space-y-2">
-          <div className="inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-teal-500/15 border border-teal-500/40 shadow-[0_0_20px_rgba(20,184,166,0.3)]">
-            <Scissors className="w-5 h-5 sm:w-6 sm:h-6 text-teal-400" />
+        <motion.header
+          variants={fadeUp}
+          className="mb-7 text-center"
+        >
+          <div className="mx-auto mb-5 flex h-10 w-10 items-center justify-center border border-white/10 bg-white/[0.03]">
+            <Scissors
+              className="h-4.5 w-4.5 text-[#67DCE5]"
+              strokeWidth={1.5}
+            />
           </div>
-          <div className="space-y-0.5">
-            <h2 className="text-base sm:text-lg lg:text-xl font-semibold tracking-tight text-white flex items-center justify-center gap-1.5">
-              Welcome back
-              <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-teal-400" />
-            </h2>
-            <p className="text-gray-400 text-[10px] sm:text-[11px] text-xs">
-              Sign in to manage your{" "}
-              <span className="text-teal-400/90 font-medium">
-                {selectedRole === "barber" ? "barber profile" : "bookings"}
-              </span>
-            </p>
-          </div>
-        </div>
 
-        {/* Role tabs */}
-        <div className="flex gap-1.5 sm:gap-2 bg-gray-900/70 p-1 sm:p-1.5 rounded-2xl border border-gray-800">
+          <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.26em] text-[#67DCE5]/80">
+            BarberBook
+          </p>
+
+          <h1 className="text-[clamp(1.375rem,3vw,1.75rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[#F5F3EE]">
+            Welcome Back.
+          </h1>
+
+          <p className="mx-auto mt-3 max-w-xs text-xs leading-relaxed text-[#A5A29B] sm:text-sm">
+            Sign in to manage your{" "}
+            <span className="font-medium text-[#F5F3EE]">
+              {selectedRole === "barber" ? "barber profile" : "bookings"}
+            </span>
+            .
+          </p>
+        </motion.header>
+
+        <motion.div
+          variants={fadeUp}
+          className="mb-6 grid grid-cols-2 border border-white/[0.08]"
+        >
           <button
             type="button"
             onClick={() => setSelectedRole("customer")}
-            className={`flex-1 flex items-center justify-center gap-1 py-1 sm:py-1.5 rounded-xl text-[10px] sm:text-[11px] text-xs font-semibold transition-all ${
+            aria-pressed={selectedRole === "customer"}
+            className={`inline-flex h-10 cursor-pointer items-center justify-center gap-2 border-r border-white/[0.08] text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#67DCE5]/60 ${
               selectedRole === "customer"
-                ? "bg-teal-500 text-black shadow-[0_0_14px_rgba(20,184,166,0.6)]"
-                : "bg-transparent text-gray-400 hover:text-white"
+                ? "bg-[#67DCE5] text-[#04191B]"
+                : "text-[#A5A29B] hover:bg-white/[0.03] hover:text-[#F5F3EE]"
             }`}
           >
-            <User2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <User2 className="h-3 w-3" strokeWidth={1.5} />
             Customer
           </button>
+
           <button
             type="button"
             onClick={() => setSelectedRole("barber")}
-            className={`flex-1 flex items-center justify-center gap-1 py-1 sm:py-1.5 rounded-xl text-[10px] sm:text-[11px] text-xs font-semibold transition-all ${
+            aria-pressed={selectedRole === "barber"}
+            className={`inline-flex h-10 cursor-pointer items-center justify-center gap-2 text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[#67DCE5]/60 ${
               selectedRole === "barber"
-                ? "bg-teal-500 text-black shadow-[0_0_14px_rgba(20,184,166,0.6)]"
-                : "bg-transparent text-gray-400 hover:text-white"
+                ? "bg-[#67DCE5] text-[#04191B]"
+                : "text-[#A5A29B] hover:bg-white/[0.03] hover:text-[#F5F3EE]"
             }`}
           >
-            <Scissors className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+            <Scissors className="h-3 w-3" strokeWidth={1.5} />
             Barber
           </button>
-        </div>
+        </motion.div>
 
-        {/* Email */}
-        <div className="space-y-1 sm:space-y-1.5">
-          <Label
-            htmlFor="email"
-            className="text-gray-300 text-[10px] sm:text-xs font-medium flex items-center gap-1"
-          >
-            Email address
-          </Label>
-          <div className="relative">
-            <Input
-              id="email"
-              type="email"
-              placeholder="you@example.com"
-              value={formData.email}
-              onChange={(e) =>
-                setFormData({ ...formData, email: e.target.value })
-              }
-              className="bg-gray-900/70 border-gray-800 text-white placeholder:text-gray-600 text-[10px] sm:text-xs text-sm py-2 pr-9 w-full focus:border-teal-500/60 focus:ring-1 focus:ring-teal-500/50 focus:bg-gray-900 transition"
-              required
-            />
-            <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 absolute right-2.5 top-1/2 -translate-y-1/2" />
-          </div>
-        </div>
-
-        {/* Password */}
-        <div className="space-y-1 sm:space-y-1.5">
-          <div className="flex items-center justify-between text-[10px] sm:text-[11px] text-xs">
+        <motion.div variants={fadeUp} className="space-y-5">
+          <div className="space-y-2">
             <Label
-              htmlFor="password"
-              className="text-gray-300 font-medium flex items-center gap-1"
+              htmlFor="email"
+              className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A5A29B]"
             >
-              Password
+              Email address
             </Label>
-            <span className="text-gray-500">Min 6 characters</span>
-          </div>
-          <div className="relative">
-            <Input
-              id="password"
-              type={showPassword ? "text" : "password"}
-              placeholder="Enter your password"
-              value={formData.password}
-              onChange={(e) =>
-                setFormData({ ...formData, password: e.target.value })
-              }
-              className="bg-gray-900/70 border-gray-800 text-white placeholder:text-gray-600 text-[10px] sm:text-xs text-sm py-2 pr-10 w-full focus:border-teal-500/60 focus:ring-1 focus:ring-teal-500/50 focus:bg-gray-900 transition"
-              required
-            />
-            <Lock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-gray-500 absolute right-8 top-1/2 -translate-y-1/2" />
-            <button
-              type="button"
-              className="absolute right-1.5 top-1/2 -translate-y-1/2 h-6 w-6 sm:h-7 sm:w-7 flex items-center justify-center text-gray-500 hover:text-teal-400 transition"
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? (
-                <EyeOff className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-              ) : (
-                <Eye className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-              )}
-            </button>
-          </div>
-        </div>
 
-        {/* Submit */}
-        <Button
-          type="submit"
-          disabled={loading}
-          className="w-full py-2 sm:py-2.5 bg-gradient-to-r from-teal-500 via-teal-500 to-emerald-500 hover:from-teal-400 hover:via-teal-500 hover:to-emerald-400 text-black font-semibold rounded-2xl transition-transform duration-150 transform hover:scale-[1.02] disabled:opacity-60 disabled:cursor-not-allowed text-xs sm:text-sm shadow-[0_10px_24px_rgba(20,184,166,0.5)]"
-        >
-          {loading ? "Signing in..." : "Sign in"}
-        </Button>
+            <div className="relative">
+              <Mail
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-600"
+              />
 
-        {/* Message */}
-        {message && (
-          <div
-            className={`p-2 sm:p-2.5 rounded-xl text-center text-[10px] sm:text-xs text-sm font-medium transition border ${
-              message.startsWith("✅")
-                ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/40"
-                : "bg-red-500/10 text-red-400 border-red-500/40"
-            }`}
+              <Input
+                id="email"
+                type="email"
+                placeholder="you@example.com"
+                value={formData.email}
+                onChange={(event) =>
+                  setFormData({
+                    ...formData,
+                    email: event.target.value,
+                  })
+                }
+                className="h-11 border-white/[0.08] bg-[#050607] pl-11 pr-4 text-sm text-[#F5F3EE] placeholder:text-gray-600 transition-colors duration-300 focus-visible:border-[#67DCE5]/50 focus-visible:ring-1 focus-visible:ring-[#67DCE5]/25"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label
+                htmlFor="password"
+                className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A5A29B]"
+              >
+                Password
+              </Label>
+
+              <span className="text-[10px] text-[#A5A29B]">
+                Min 6 characters
+              </span>
+            </div>
+
+            <div className="relative">
+              <Lock
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-600"
+              />
+
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="Enter your password"
+                value={formData.password}
+                onChange={(event) =>
+                  setFormData({
+                    ...formData,
+                    password: event.target.value,
+                  })
+                }
+                className="h-11 border-white/[0.08] bg-[#050607] pl-11 pr-11 text-sm text-[#F5F3EE] placeholder:text-gray-600 transition-colors duration-300 focus-visible:border-[#67DCE5]/50 focus-visible:ring-1 focus-visible:ring-[#67DCE5]/25"
+                required
+              />
+
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={
+                  showPassword ? "Hide password" : "Show password"
+                }
+                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 cursor-pointer items-center justify-center text-gray-600 transition-colors duration-300 hover:text-[#67DCE5] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#67DCE5]/60"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          <motion.div
+            whileHover={
+              !loading && !prefersReducedMotion ? { y: -1 } : {}
+            }
+            whileTap={
+              !loading && !prefersReducedMotion ? { scale: 0.99 } : {}
+            }
+            transition={{ duration: 0.2, ease: "easeOut" }}
           >
-            {message}
-          </div>
-        )}
+            <Button
+              type="submit"
+              disabled={loading}
+              className="inline-flex h-11 w-full cursor-pointer items-center justify-center bg-[#67DCE5] text-[11px] font-semibold uppercase tracking-[0.08em] text-[#04191B] transition-colors duration-300 hover:bg-[#8FE7EE] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#67DCE5]/70 disabled:cursor-not-allowed disabled:bg-white/[0.05] disabled:text-[#6B6B67]"
+            >
+              {loading ? "Signing in..." : "Sign in"}
+            </Button>
+          </motion.div>
 
-        {/* Footer */}
-        <div className="pt-2 sm:pt-3 border-t border-gray-800/80 text-center space-y-1 sm:space-y-1.5">
-          <p className="text-gray-400 text-[10px] sm:text-xs text-sm">
+          {message && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.25 }}
+              role="alert"
+              aria-live="assertive"
+              className={`flex items-start gap-2.5 border p-3 text-[11px] leading-relaxed sm:text-xs ${
+                message.startsWith("✅")
+                  ? "border-[#67DCE5]/30 bg-[#67DCE5]/[0.06] text-[#67DCE5]"
+                  : "border-red-500/25 bg-red-500/[0.06] text-red-300"
+              }`}
+            >
+              {message}
+            </motion.div>
+          )}
+        </motion.div>
+
+        <motion.div
+          variants={fadeUp}
+          className="mt-7 flex items-center gap-3"
+        >
+          <span className="h-px flex-1 bg-white/[0.07]" />
+          <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#A5A29B]">
+            Or
+          </span>
+          <span className="h-px flex-1 bg-white/[0.07]" />
+        </motion.div>
+
+        <motion.div
+          variants={fadeUp}
+          className="mt-5 flex justify-center"
+        >
+          <GoogleLogin
+            onSuccess={handleGoogleSuccess}
+            onError={handleGoogleError}
+          />
+        </motion.div>
+
+        <motion.footer
+          variants={fadeUp}
+          className="mt-7 space-y-2.5 border-t border-white/[0.07] pt-5 text-center"
+        >
+          <p className="text-[11px] leading-relaxed text-[#A5A29B] sm:text-xs">
             Don&apos;t have an account?{" "}
             <a
               href="/auth/register"
-              className="text-teal-400 font-semibold hover:text-teal-300 transition"
+              className="font-medium text-[#F5F3EE] underline-offset-4 transition-colors duration-300 hover:text-[#67DCE5] hover:underline"
             >
               Create an account
             </a>
@@ -348,36 +440,19 @@ export function LoginForm({ role = "customer" }) {
 
           <a
             href="/auth/forgot-password"
-            className="inline-block text-[10px] sm:text-xs text-sm text-teal-400 hover:text-teal-300 transition"
+            className="inline-block text-[11px] text-[#A5A29B] underline-offset-4 transition-colors duration-300 hover:text-[#67DCE5] hover:underline sm:text-xs"
           >
             Forgot password?
           </a>
-        </div>
 
-        {/* OR Divider */}
-      <div className="flex items-center gap-3 my-4">
-        <div className="h-px flex-1 bg-gray-800" />
-        <span className="text-gray-500 text-xs sm:text-sm font-medium">OR</span>
-        <div className="h-px flex-1 bg-gray-800" />
-      </div>
-
-      {/* Google Login */}
-      <div className="flex justify-center mt-2">
-        <GoogleLogin
-          onSuccess={handleGoogleSuccess}
-          onError={handleGoogleError}
-        />
-      </div>
-
-        <div className="pt-1 text-center">
-          <p className="text-gray-500 text-[10px] sm:text-[11px] text-xs">
+          <p className="pt-2 text-[10px] uppercase tracking-[0.18em] text-[#A5A29B]">
             Logging in as{" "}
-            <span className="text-teal-400 font-semibold capitalize">
+            <span className="font-medium text-[#67DCE5]">
               {selectedRole}
             </span>
           </p>
-        </div>
+        </motion.footer>
       </form>
-    </div>
+    </motion.div>
   );
 }

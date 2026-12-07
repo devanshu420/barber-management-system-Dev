@@ -15,6 +15,11 @@ import {
   Calendar,
   Star,
   Camera,
+  Wallet,
+  Award,
+  Clock,
+  BadgeCheck,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import axios from "axios";
@@ -215,12 +220,19 @@ export default function CustomerDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-950 to-black flex items-center justify-center">
-        <div className="text-center">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-teal-500/20 mb-4">
-            <Scissors className="w-6 h-6 text-teal-400 animate-spin" />
+      <div className="flex min-h-screen items-center justify-center bg-[#050607] px-4 text-[#F5F5F0]">
+        <div className="flex flex-col items-center gap-5">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-[#67DCE5]/20 bg-[#67DCE5]/[0.06]">
+            <Scissors className="h-7 w-7 animate-pulse text-[#67DCE5]" />
           </div>
-          <p className="text-gray-400">Loading dashboard...</p>
+          <div className="text-center">
+            <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-neutral-500">
+              BarberBook
+            </p>
+            <p className="mt-2 text-sm text-neutral-400">
+              Loading your dashboard...
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -228,12 +240,25 @@ export default function CustomerDashboard() {
 
   if (!userData) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-950 to-black flex items-center justify-center">
-        <div className="text-center">
-          <p className="text-gray-400 mb-4">Unable to load user data</p>
+      <div className="flex min-h-screen items-center justify-center bg-[#050607] px-4 text-[#F5F5F0]">
+        <div className="bb-section-enter flex w-full max-w-md flex-col items-center rounded-3xl border border-white/[0.07] bg-[#08090A] px-6 py-12 text-center sm:px-10">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-rose-400/20 bg-rose-500/[0.06]">
+            <AlertCircle className="h-7 w-7 text-rose-300" />
+          </div>
+
+          <p className="mt-6 text-[10px] font-medium uppercase tracking-[0.28em] text-neutral-500">
+            Something Went Wrong
+          </p>
+          <h2 className="mt-3 text-2xl font-semibold tracking-[-0.02em] text-[#F5F5F0]">
+            Unable to load user data
+          </h2>
+          <p className="mt-3 text-sm leading-6 text-neutral-400">
+            We could not load your account details. Please try again later.
+          </p>
+
           <Button
             onClick={() => router.push("/")}
-            className="bg-teal-500 hover:bg-teal-600"
+            className="mt-8 h-11 cursor-pointer rounded-full bg-[#67DCE5] px-6 text-sm font-semibold text-[#04191B] transition-colors hover:bg-[#8AE7EE]"
           >
             Go Home
           </Button>
@@ -246,357 +271,435 @@ export default function CustomerDashboard() {
     <img
       src={profilePhotoPreview || userData.profilePhoto}
       alt={userData.name}
-      className="w-full h-full object-cover rounded-2xl"
+      className="h-full w-full object-cover"
     />
   ) : (
-    <span className="text-4xl font-bold text-black">
+    <span className="text-4xl font-semibold text-[#04191B]">
       {userData.name?.charAt(0).toUpperCase()}
     </span>
   );
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-950 via-black to-slate-950 text-white py-10 px-4 sm:px-6 lg:px-10">
-      <div className="max-w-6xl mx-auto space-y-8">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#050607] text-[#F5F5F0]">
+      <div className="pointer-events-none absolute inset-0">
+        <div className="absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(103,220,229,0.06),transparent_65%)]" />
+        <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:100%_88px] opacity-40" />
+      </div>
+
+      <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10 lg:px-8">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link href="/">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-gray-400 hover:text-teal-400 hover:bg-gray-800/50 cursor-pointer"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </Button>
-            </Link>
-            <div>
-              <p className="text-xs uppercase tracking-[0.2em] text-teal-400">
-                Customer
-              </p>
-              <h1 className="text-3xl sm:text-4xl font-semibold mt-1">
-                Dashboard
-              </h1>
+        <header className="bb-section-enter">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+            <div className="flex min-w-0 items-start gap-3 sm:gap-4">
+              <Link href="/">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="group h-10 cursor-pointer rounded-full border border-white/[0.08] bg-white/[0.02] px-3.5 text-neutral-400 transition-all duration-300 hover:border-[#67DCE5]/25 hover:bg-[#67DCE5]/[0.05] hover:text-[#67DCE5]"
+                >
+                  <ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-0.5" />
+                </Button>
+              </Link>
+
+              <div className="min-w-0">
+                <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-[#67DCE5]/75">
+                  Customer Dashboard
+                </p>
+                <h1 className="mt-2 truncate text-3xl font-semibold leading-tight tracking-[-0.03em] text-[#F5F5F0] sm:text-4xl lg:text-5xl">
+                  Welcome back, {userData.name?.split(" ")[0]}
+                </h1>
+                <p className="mt-3 text-sm leading-6 text-neutral-400">
+                  Manage your profile, appointments, reviews, and rewards.
+                </p>
+              </div>
             </div>
+
+            <Button
+              onClick={handleLogout}
+              className="h-10 shrink-0 cursor-pointer rounded-full border border-rose-400/20 bg-rose-500/[0.07] px-5 text-sm font-medium text-rose-200 transition-all duration-300 hover:border-rose-400/40 hover:bg-rose-500/[0.12]"
+            >
+              <LogOut className="mr-2 h-4 w-4" />
+              Sign Out
+            </Button>
           </div>
 
-          <Button
-            onClick={handleLogout}
-            className="bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/50 text-sm cursor-pointer"
-          >
-            <LogOut className="w-4 h-4 mr-2" />
-            Sign Out
-          </Button>
-        </div>
+          <div className="mt-8 h-px w-full bg-gradient-to-r from-transparent via-white/12 to-transparent" />
+        </header>
 
-        {/* Top: profile + stats */}
-        <div className="grid grid-cols-1 lg:grid-cols-[2.1fr,1fr] gap-6">
-          {/* Profile card */}
-          <div className="bg-gradient-to-br from-slate-900/70 to-slate-950/70 border border-slate-800 rounded-2xl p-6 sm:p-7 shadow-[0_18px_45px_rgba(15,23,42,0.85)]">
-            <div className="flex flex-col md:flex-row gap-6 md:gap-8">
-              {/* Avatar */}
-              <div className="flex-shrink-0 flex flex-col items-center relative">
-                <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center shadow-lg shadow-teal-500/40 overflow-hidden">
-                  {avatarContent}
-                </div>
+        {/* Profile + stats */}
+        <section className="bb-section-enter mt-8 grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
+          {/* Profile */}
+          <div className="overflow-hidden rounded-3xl border border-white/[0.07] bg-[#08090A]">
+            <div className="p-5 sm:p-7">
+              <div className="flex flex-col gap-6 md:flex-row md:gap-8">
+                {/* Avatar */}
+                <div className="flex shrink-0 flex-col items-center">
+                  <div className="group relative">
+                    <div className="flex h-24 w-24 items-center justify-center overflow-hidden rounded-2xl border border-white/[0.08] bg-[#67DCE5] sm:h-28 sm:w-28">
+                      {avatarContent}
+                    </div>
 
-                {isEditing ? (
-                  <>
-                    <label className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/80 border border-slate-700 text-xs text-slate-200 cursor-pointer hover:border-teal-400">
-                      <Camera className="w-4 h-4 text-teal-400" />
-                      <span>Change photo</span>
-                      <input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={handlePhotoChange}
-                      />
-                    </label>
-                    <p className="mt-1 text-[11px] text-slate-500 text-center">
-                      JPG, PNG or WEBP. Max 5MB.
-                    </p>
-                  </>
-                ) : (
-                  <p className="mt-3 text-xs text-slate-400">
-                    Member since {userData.joinDate}
-                  </p>
-                )}
-              </div>
-
-              {/* Info */}
-              <div className="flex-1 space-y-4">
-                <div className="flex justify-between gap-4">
-                  <div>
-                    {isEditing ? (
-                      <div className="space-y-2">
-                        <label className="text-xs text-slate-400 font-semibold">
-                          Full name
-                        </label>
+                    {isEditing && (
+                      <label className="absolute -bottom-2 -right-2 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#67DCE5]/30 bg-[#08090A] text-[#67DCE5] transition-colors hover:bg-[#67DCE5]/[0.1]">
+                        <Camera className="h-4 w-4" />
                         <input
-                          type="text"
-                          value={editName}
-                          onChange={(e) => setEditName(e.target.value)}
-                          className="w-full px-3.5 py-2.5 rounded-lg bg-slate-900/70 border border-slate-700 text-sm outline-none focus:ring-1 focus:ring-teal-400"
-                          placeholder="Enter your name"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="hidden"
+                          onChange={handlePhotoChange}
                         />
-                      </div>
-                    ) : (
-                      <>
-                        <h2 className="text-2xl sm:text-3xl font-semibold">
-                          {userData.name}
-                        </h2>
-                        <div className="flex items-center gap-2 mt-1.5">
-                          <Shield className="w-4 h-4 text-teal-400" />
-                          <span className="text-sm text-teal-300 capitalize font-medium">
-                            {userData.role}
-                          </span>
-                        </div>
-                      </>
+                      </label>
                     )}
                   </div>
 
-                  {!isEditing && (
-                    <Button
-                      onClick={() => setIsEditing(true)}
-                      className="h-9 bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 border border-teal-500/40 text-xs sm:text-sm cursor-pointer"
-                    >
-                      <Edit className="w-4 h-4 mr-1.5" />
-                      Edit Profile
-                    </Button>
+                  {isEditing ? (
+                    <p className="mt-4 text-center text-[10px] leading-4 text-neutral-500">
+                      JPG, PNG or WEBP. Max 5MB.
+                    </p>
+                  ) : (
+                    <p className="mt-4 text-center text-[10px] font-medium uppercase tracking-[0.2em] text-neutral-500">
+                      Member since {userData.joinDate}
+                    </p>
                   )}
                 </div>
 
-                {/* Verification chips */}
-                <div className="flex flex-wrap gap-3">
-                  <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/40">
-                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                    <span className="text-xs text-emerald-300">
-                      Email {userData.isEmailVerified ? "verified" : "pending"}
-                    </span>
-                  </div>
-                </div>
-                {/* Contact row */}
-                <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-2 border-t border-slate-800/80 mt-2">
-                  <div className="flex-1">
-                    {isEditing ? (
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] text-slate-400 font-semibold">
-                          Email
+                {/* Info */}
+                <div className="min-w-0 flex-1">
+                  {isEditing ? (
+                    <div className="space-y-5">
+                      <div>
+                        <label
+                          htmlFor="customer-name"
+                          className="mb-2 block text-[10px] font-medium uppercase tracking-[0.2em] text-neutral-400"
+                        >
+                          Full Name
                         </label>
-                        <div className="flex items-center gap-2">
-                          <Mail className="w-4 h-4 text-teal-400" />
+                        <input
+                          id="customer-name"
+                          type="text"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          className="h-12 w-full rounded-2xl border border-white/[0.08] bg-white/[0.02] px-4 text-sm text-[#F5F5F0] outline-none transition-colors placeholder:text-neutral-600 focus:border-[#67DCE5]/40 focus:bg-white/[0.035]"
+                          placeholder="Enter your name"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                        <div>
+                          <label
+                            htmlFor="customer-email"
+                            className="mb-2 block text-[10px] font-medium uppercase tracking-[0.2em] text-neutral-400"
+                          >
+                            Email
+                          </label>
                           <input
+                            id="customer-email"
                             type="email"
                             value={editEmail}
                             onChange={(e) => setEditEmail(e.target.value)}
-                            className="w-full px-3 py-1.5 rounded-lg bg-slate-900/70 border border-slate-700 text-xs sm:text-sm outline-none focus:ring-1 focus:ring-teal-400"
+                            className="h-12 w-full rounded-2xl border border-white/[0.08] bg-white/[0.02] px-4 text-sm text-[#F5F5F0] outline-none transition-colors placeholder:text-neutral-600 focus:border-[#67DCE5]/40 focus:bg-white/[0.035]"
                           />
                         </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-center gap-2 text-xs sm:text-sm">
-                        <Mail className="w-4 h-4 text-teal-400" />
-                        <span className="text-slate-300 break-all">
-                          {userData.email}
-                        </span>
-                      </div>
-                    )}
-                  </div>
 
-                  <div className="flex-1">
-                    {isEditing ? (
-                      <div className="space-y-1.5">
-                        <label className="text-[11px] text-slate-400 font-semibold">
-                          Phone
-                        </label>
-                        <div className="flex items-center gap-2">
-                          <Phone className="w-4 h-4 text-teal-400" />
+                        <div>
+                          <label
+                            htmlFor="customer-phone"
+                            className="mb-2 block text-[10px] font-medium uppercase tracking-[0.2em] text-neutral-400"
+                          >
+                            Phone
+                          </label>
                           <input
+                            id="customer-phone"
                             type="tel"
                             value={editPhone}
                             onChange={(e) => setEditPhone(e.target.value)}
-                            className="w-full px-3 py-1.5 rounded-lg bg-slate-900/70 border border-slate-700 text-xs sm:text-sm outline-none focus:ring-1 focus:ring-teal-400"
+                            className="h-12 w-full rounded-2xl border border-white/[0.08] bg-white/[0.02] px-4 text-sm text-[#F5F5F0] outline-none transition-colors placeholder:text-neutral-600 focus:border-[#67DCE5]/40 focus:bg-white/[0.035]"
                             placeholder="10-digit number"
                           />
                         </div>
                       </div>
-                    ) : (
-                      <div className="flex items-center gap-2 text-xs sm:text-sm">
-                        <Phone className="w-4 h-4 text-teal-400" />
-                        <span className="text-slate-300">{userData.phone}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
 
-                {/* Save / Cancel buttons */}
-                {isEditing && (
-                  <div className="flex gap-3 pt-3">
-                    <Button
-                      disabled={updating}
-                      onClick={handleProfileUpdate}
-                      className="bg-teal-500 hover:bg-teal-600 text-black text-sm px-5"
-                    >
-                      {updating ? "Saving..." : "Save changes"}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      disabled={updating}
-                      onClick={() => {
-                        setIsEditing(false);
-                        setEditName(userData.name || "");
-                        setEditEmail(userData.email || "");
-                        setEditPhone(userData.phone || "");
-                        setProfilePhotoFile(null);
-                        setProfilePhotoPreview(userData.profilePhoto || null);
-                      }}
-                      className="border-slate-700 text-slate-300 text-sm"
-                    >
-                      Cancel
-                    </Button>
-                  </div>
-                )}
+                      <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={updating}
+                          onClick={() => {
+                            setIsEditing(false);
+                            setEditName(userData.name || "");
+                            setEditEmail(userData.email || "");
+                            setEditPhone(userData.phone || "");
+                            setProfilePhotoFile(null);
+                            setProfilePhotoPreview(
+                              userData.profilePhoto || null,
+                            );
+                          }}
+                          className="h-11 cursor-pointer rounded-full border-white/[0.08] bg-white/[0.02] px-6 text-sm font-medium text-neutral-200 transition-colors hover:bg-white/[0.06] disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          Cancel
+                        </Button>
+
+                        <Button
+                          disabled={updating}
+                          onClick={handleProfileUpdate}
+                          className="h-11 cursor-pointer rounded-full bg-[#67DCE5] px-6 text-sm font-semibold text-[#04191B] transition-colors hover:bg-[#8AE7EE] disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          {updating ? "Saving..." : "Save Changes"}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="flex flex-wrap items-start justify-between gap-4">
+                        <div className="min-w-0">
+                          <h2 className="truncate text-2xl font-semibold tracking-[-0.02em] text-[#F5F5F0] sm:text-3xl">
+                            {userData.name}
+                          </h2>
+
+                          <div className="mt-3 flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-2 rounded-full border border-[#67DCE5]/20 bg-[#67DCE5]/[0.06] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#67DCE5]">
+                              <Shield className="h-3 w-3" />
+                              {userData.role}
+                            </span>
+
+                            <span
+                              className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] ${
+                                userData.isEmailVerified
+                                  ? "border-emerald-400/20 bg-emerald-500/[0.07] text-emerald-300"
+                                  : "border-amber-400/20 bg-amber-500/[0.07] text-amber-300"
+                              }`}
+                            >
+                              <span
+                                className={`h-1.5 w-1.5 rounded-full ${
+                                  userData.isEmailVerified
+                                    ? "bg-emerald-400"
+                                    : "bg-amber-400"
+                                }`}
+                              />
+                              Email{" "}
+                              {userData.isEmailVerified ? "verified" : "pending"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <Button
+                          onClick={() => setIsEditing(true)}
+                          className="h-10 shrink-0 cursor-pointer rounded-full border border-[#67DCE5]/20 bg-[#67DCE5]/[0.06] px-4 text-xs font-medium text-[#67DCE5] transition-all duration-300 hover:border-[#67DCE5]/40 hover:bg-[#67DCE5]/[0.11] sm:text-sm"
+                        >
+                          <Edit className="mr-1.5 h-4 w-4" />
+                          Edit Profile
+                        </Button>
+                      </div>
+
+                      <div className="mt-6 space-y-3 border-t border-white/[0.06] pt-6">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.02]">
+                            <Mail className="h-4 w-4 text-[#67DCE5]" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-neutral-500">
+                              Email
+                            </p>
+                            <p className="mt-0.5 break-all text-sm text-neutral-200">
+                              {userData.email}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.02]">
+                            <Phone className="h-4 w-4 text-[#67DCE5]" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-neutral-500">
+                              Phone
+                            </p>
+                            <p className="mt-0.5 text-sm text-neutral-200">
+                              {userData.phone}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Compact stats */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-400">Total bookings</span>
-                <Calendar className="w-5 h-5 text-teal-400/60" />
+          {/* Stats */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-1">
+            <div className="group rounded-3xl border border-white/[0.07] bg-[#08090A] p-5 transition-colors duration-300 hover:border-[#67DCE5]/20 sm:p-6">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-neutral-500">
+                    Total Bookings
+                  </p>
+                  <p className="mt-3 text-4xl font-semibold tracking-[-0.03em] text-[#F5F5F0]">
+                    {userData.bookings}
+                  </p>
+                </div>
+
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#67DCE5]/15 bg-[#67DCE5]/[0.05]">
+                  <Calendar className="h-4 w-4 text-[#67DCE5]" />
+                </span>
               </div>
-              <p className="mt-3 text-3xl font-semibold">{userData.bookings}</p>
-              <p className="mt-1 text-[11px] text-slate-500">
+
+              <p className="mt-4 text-xs leading-5 text-neutral-500">
                 Keep your grooming on schedule.
               </p>
             </div>
 
-            <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-400">Reviews</span>
-                <Star className="w-5 h-5 text-yellow-400/70" />
+            <div className="group rounded-3xl border border-white/[0.07] bg-[#08090A] p-5 transition-colors duration-300 hover:border-[#67DCE5]/20 sm:p-6">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-neutral-500">
+                    Reviews
+                  </p>
+                  <p className="mt-3 text-4xl font-semibold tracking-[-0.03em] text-[#F5F5F0]">
+                    {userData.reviews}
+                  </p>
+                </div>
+
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.02]">
+                  <Star className="h-4 w-4 text-[#67DCE5]" />
+                </span>
               </div>
-              <p className="mt-3 text-3xl font-semibold">{userData.reviews}</p>
-              <p className="mt-1 text-[11px] text-slate-500">
+
+              <p className="mt-4 text-xs leading-5 text-neutral-500">
                 Share feedback to help your barbers.
               </p>
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Bottom: contact + account sections */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
-          {/* Contact information */}
-          <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-7 shadow-[0_16px_40px_rgba(15,23,42,0.75)]">
-            <h3 className="text-xl sm:text-2xl font-semibold mb-5 flex items-center gap-2">
-              <User className="w-5 h-5 text-teal-400" />
-              <span>Contact information</span>
-            </h3>
+        {/* Contact + overview */}
+        <section className="bb-section-enter mt-4 grid grid-cols-1 gap-4 sm:mt-5 sm:gap-5 lg:grid-cols-2">
+          {/* Contact */}
+          <div className="rounded-3xl border border-white/[0.07] bg-[#08090A] p-5 sm:p-7">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#67DCE5]/15 bg-[#67DCE5]/[0.05]">
+                <User className="h-4 w-4 text-[#67DCE5]" />
+              </span>
+              <h3 className="text-lg font-semibold tracking-[-0.02em] text-[#F5F5F0] sm:text-xl">
+                Contact Information
+              </h3>
+            </div>
 
-            <div className="space-y-5 text-sm">
-              <div>
-                <label className="text-slate-400 text-xs font-semibold">
-                  Email address
-                </label>
-                <div className="mt-2 flex items-center gap-3 px-3.5 py-3 rounded-xl bg-slate-900/70 border border-slate-800">
-                  <Mail className="w-4 h-4 text-teal-400" />
-                  <span className="text-slate-100 break-all">
-                    {userData.email}
+            <div className="mt-6 divide-y divide-white/[0.05]">
+              <div className="flex items-center justify-between gap-4 py-4">
+                <div className="flex items-center gap-3">
+                  <Mail className="h-4 w-4 shrink-0 text-[#67DCE5]" />
+                  <span className="text-sm text-neutral-400">
+                    Email address
                   </span>
                 </div>
+                <span className="max-w-[60%] truncate text-right text-sm font-medium text-neutral-200">
+                  {userData.email}
+                </span>
               </div>
 
-              <div>
-                <label className="text-slate-400 text-xs font-semibold">
-                  Phone number
-                </label>
-                <div className="mt-2 flex items-center gap-3 px-3.5 py-3 rounded-xl bg-slate-900/70 border border-slate-800">
-                  <Phone className="w-4 h-4 text-teal-400" />
-                  <span className="text-slate-100">{userData.phone}</span>
+              <div className="flex items-center justify-between gap-4 py-4">
+                <div className="flex items-center gap-3">
+                  <Phone className="h-4 w-4 shrink-0 text-[#67DCE5]" />
+                  <span className="text-sm text-neutral-400">Phone number</span>
                 </div>
+                <span className="text-right text-sm font-medium text-neutral-200">
+                  {userData.phone}
+                </span>
               </div>
 
-              <div>
-                <label className="text-slate-400 text-xs font-semibold">
-                  Account type
-                </label>
-                <div className="mt-2 flex items-center gap-3 px-3.5 py-3 rounded-xl bg-teal-500/10 border border-teal-500/30">
-                  <Scissors className="w-4 h-4 text-teal-300" />
-                  <span className="text-teal-200 capitalize font-medium">
-                    {userData.role}
-                  </span>
+              <div className="flex items-center justify-between gap-4 py-4">
+                <div className="flex items-center gap-3">
+                  <Scissors className="h-4 w-4 shrink-0 text-[#67DCE5]" />
+                  <span className="text-sm text-neutral-400">Account type</span>
                 </div>
+                <span className="rounded-full border border-[#67DCE5]/20 bg-[#67DCE5]/[0.06] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-[#67DCE5]">
+                  {userData.role}
+                </span>
               </div>
             </div>
           </div>
 
           {/* Account overview */}
-          <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-7 shadow-[0_16px_40px_rgba(15,23,42,0.75)]">
-            <h3 className="text-xl sm:text-2xl font-semibold mb-5">
-              Account overview
-            </h3>
+          <div className="rounded-3xl border border-white/[0.07] bg-[#08090A] p-5 sm:p-7">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.02]">
+                <BadgeCheck className="h-4 w-4 text-[#67DCE5]" />
+              </span>
+              <h3 className="text-lg font-semibold tracking-[-0.02em] text-[#F5F5F0] sm:text-xl">
+                Account Overview
+              </h3>
+            </div>
 
-            <div className="space-y-5 text-sm">
-              <div className="flex justify-between items-center px-4 py-3 rounded-xl bg-slate-900/60">
-                <span className="text-slate-400">Member since</span>
-                <span className="text-slate-100 font-medium">
+            <div className="mt-6 divide-y divide-white/[0.05]">
+              <div className="flex items-center justify-between gap-4 py-3.5">
+                <span className="text-sm text-neutral-400">Member since</span>
+                <span className="text-sm font-medium text-neutral-200">
                   {userData.joinDate}
                 </span>
               </div>
 
               {userData.lastBookingAt && (
-                <div className="flex justify-between items-center px-4 py-3 rounded-xl bg-slate-900/60">
-                  <span className="text-slate-400">Last booking</span>
-                  <span className="text-slate-100 font-medium">
+                <div className="flex items-center justify-between gap-4 py-3.5">
+                  <span className="flex items-center gap-2 text-sm text-neutral-400">
+                    <Clock className="h-3.5 w-3.5 text-neutral-600" />
+                    Last booking
+                  </span>
+                  <span className="max-w-[60%] truncate text-right text-sm font-medium text-neutral-200">
                     {userData.lastBookingAt}
                   </span>
                 </div>
               )}
 
-              <div className="flex justify-between items-center px-4 py-3 rounded-xl bg-slate-900/60">
-                <span className="text-slate-400">Total bookings</span>
-                <span className="text-teal-300 font-semibold">
+              <div className="flex items-center justify-between gap-4 py-3.5">
+                <span className="text-sm text-neutral-400">Total bookings</span>
+                <span className="text-sm font-semibold text-[#67DCE5]">
                   {userData.bookings}
                 </span>
               </div>
 
-              <div className="flex justify-between items-center px-4 py-3 rounded-xl bg-slate-900/60">
-                <span className="text-slate-400">Reviews given</span>
-                <span className="text-yellow-300 font-semibold">
+              <div className="flex items-center justify-between gap-4 py-3.5">
+                <span className="text-sm text-neutral-400">Reviews given</span>
+                <span className="text-sm font-semibold text-[#67DCE5]">
                   {userData.reviews}
                 </span>
               </div>
 
               {typeof userData.walletBalance !== "undefined" && (
-                <div className="flex justify-between items-center px-4 py-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
-                  <span className="text-slate-300">Wallet balance</span>
-                  <span className="text-emerald-300 font-semibold">
+                <div className="flex items-center justify-between gap-4 py-3.5">
+                  <span className="flex items-center gap-2 text-sm text-neutral-400">
+                    <Wallet className="h-3.5 w-3.5 text-neutral-600" />
+                    Wallet balance
+                  </span>
+                  <span className="text-sm font-semibold text-emerald-300">
                     ₹{userData.walletBalance}
                   </span>
                 </div>
               )}
 
               {typeof userData.loyaltyPoints !== "undefined" && (
-                <div className="flex justify-between items-center px-4 py-3 rounded-xl bg-purple-500/10 border border-purple-500/30">
-                  <span className="text-slate-300">Loyalty points</span>
-                  <span className="text-purple-300 font-semibold">
+                <div className="flex items-center justify-between gap-4 py-3.5">
+                  <span className="flex items-center gap-2 text-sm text-neutral-400">
+                    <Award className="h-3.5 w-3.5 text-neutral-600" />
+                    Loyalty points
+                  </span>
+                  <span className="text-sm font-semibold text-[#67DCE5]">
                     {userData.loyaltyPoints}
                   </span>
                 </div>
               )}
 
-              <div className="flex justify-between items-center px-4 py-3 rounded-xl bg-orange-500/10 border border-orange-500/30">
-                <span className="text-slate-300">Your rating</span>
+              <div className="flex items-center justify-between gap-4 py-3.5">
+                <span className="text-sm text-neutral-400">Your rating</span>
                 <div className="flex items-center gap-1">
                   {[...Array(5)].map((_, i) => (
                     <Star
                       key={i}
-                      className={`w-4 h-4 ${
+                      className={`h-4 w-4 ${
                         i < 4
-                          ? "text-orange-400 fill-orange-400"
-                          : "text-slate-600"
+                          ? "fill-[#67DCE5] text-[#67DCE5]"
+                          : "text-neutral-700"
                       }`}
                     />
                   ))}
@@ -604,381 +707,57 @@ export default function CustomerDashboard() {
               </div>
             </div>
           </div>
-        </div>
+        </section>
 
         {/* Actions */}
-        <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Link href="/booking">
-            <Button className="w-full bg-emerald-500 hover:bg-emerald-600 cursor-pointer text-black font-semibold py-3 rounded-xl transition-transform hover:scale-[1.03]">
-              Book new appointment
+        <section className="bb-section-enter mt-4 grid grid-cols-1 gap-3 sm:mt-5 sm:gap-4 md:grid-cols-3">
+          <Link href="/booking" className="block">
+            <Button className="h-12 w-full cursor-pointer rounded-full bg-[#67DCE5] text-sm font-semibold text-[#04191B] transition-all duration-300 hover:bg-[#8AE7EE] hover:shadow-[0_18px_40px_-20px_rgba(103,220,229,0.45)]">
+              Book New Appointment
             </Button>
           </Link>
-          <Link href="/my-booking">
-            <Button className="w-full bg-teal-500 hover:bg-teal-600 cursor-pointer text-black font-semibold py-3 rounded-xl transition-transform hover:scale-[1.03]">
-              View bookings
+
+          <Link href="/my-booking" className="block">
+            <Button className="h-12 w-full cursor-pointer rounded-full border border-white/[0.08] bg-white/[0.02] text-sm font-medium text-neutral-200 transition-all duration-300 hover:border-[#67DCE5]/25 hover:bg-[#67DCE5]/[0.05] hover:text-[#67DCE5]">
+              View Bookings
             </Button>
           </Link>
 
           <Button
             onClick={handleLogout}
-            className="w-full bg-red-500/15 cursor-pointer hover:bg-red-500/25 text-red-400 border border-red-500/50 font-semibold py-3 rounded-xl transition-transform hover:scale-[1.03]"
+            className="h-12 w-full cursor-pointer rounded-full border border-rose-400/20 bg-rose-500/[0.07] text-sm font-medium text-rose-200 transition-all duration-300 hover:border-rose-400/40 hover:bg-rose-500/[0.12]"
           >
-            Sign out
+            Sign Out
           </Button>
-        </div>
+        </section>
       </div>
+
+      <style jsx global>{`
+        .bb-section-enter {
+          animation: bbSectionEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @keyframes bbSectionEnter {
+          from {
+            opacity: 0;
+            transform: translateY(16px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .bb-section-enter {
+            animation: none;
+          }
+
+          * {
+            transition-duration: 0.01ms !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }
-
-// "use client";
-
-// import { useEffect, useState } from "react";
-// import { useRouter } from "next/navigation";
-// import Link from "next/link";
-// import {
-//   User,
-//   Mail,
-//   Phone,
-//   Scissors,
-//   LogOut,
-//   ArrowLeft,
-//   Edit,
-//   Shield,
-//   Calendar,
-//   Star,
-// } from "lucide-react";
-// import { Button } from "@/components/ui/button";
-
-// export default function CustomerDashboard() {
-//   const router = useRouter();
-//   const [userData, setUserData] = useState(null);
-//   const [loading, setLoading] = useState(true);
-//   const [isEditing, setIsEditing] = useState(false);
-
-//   useEffect(() => {
-//     try {
-//       const token = localStorage.getItem("token");
-//       const userName = localStorage.getItem("userName");
-//       const userRole = localStorage.getItem("userRole");
-//       const booking = localStorage.getItem("userBookings") || 0;
-
-//       if (!token) {
-//         router.push("/auth/login");
-//         return;
-//       }
-
-//       setUserData({
-//         name: userName,
-//         role: userRole,
-//         email: localStorage.getItem("userEmail") || "user@example.com",
-//         phone: localStorage.getItem("userPhone") || "+91 9876543210",
-//         profilePhoto: null,
-//         walletBalance: 500,
-//         loyaltyPoints: 250,
-//         isEmailVerified: true,
-//         isPhoneVerified: true,
-//         joinDate: new Date().toLocaleDateString(),
-//         bookings: booking,
-//         reviews: 8,
-//       });
-//     } catch (error) {
-//       console.error("Error loading user data:", error);
-//     } finally {
-//       setLoading(false);
-//     }
-//   }, [router]);
-
-//   const handleLogout = () => {
-//     try {
-//       localStorage.removeItem("token");
-//       localStorage.removeItem("userName");
-//       localStorage.removeItem("userRole");
-//       localStorage.removeItem("userEmail");
-//       localStorage.removeItem("userPhone");
-//       localStorage.removeItem("userBookings");
-//       router.push("/");
-//     } catch (error) {
-//       console.error("Error during logout:", error);
-//     }
-//   };
-
-//   if (loading) {
-//     return (
-//       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-950 to-black flex items-center justify-center">
-//         <div className="text-center">
-//           <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-teal-500/20 mb-4">
-//             <Scissors className="w-6 h-6 text-teal-400 animate-spin" />
-//           </div>
-//           <p className="text-gray-400">Loading dashboard...</p>
-//         </div>
-//       </div>
-//     );
-//   }
-
-//   if (!userData) {
-//     return (
-//       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-950 to-black flex items-center justify-center">
-//         <div className="text-center">
-//           <p className="text-gray-400 mb-4">Unable to load user data</p>
-//           <Button
-//             onClick={() => router.push("/")}
-//             className="bg-teal-500 hover:bg-teal-600"
-//           >
-//             Go Home
-//           </Button>
-//         </div>
-//       </div>
-//     );
-//   }
-
-//   return (
-//     <div className="min-h-screen bg-gradient-to-br from-slate-950 via-black to-slate-950 text-white py-10 px-4 sm:px-6 lg:px-10">
-//       <div className="max-w-6xl mx-auto space-y-8">
-//         {/* Header */}
-//         <div className="flex items-center justify-between">
-//           <div className="flex items-center gap-4">
-//             <Link href="/">
-//               <Button
-//                 variant="ghost"
-//                 size="sm"
-//                 className="text-gray-400 hover:text-teal-400 hover:bg-gray-800/50"
-//               >
-//                 <ArrowLeft className="w-5 h-5" />
-//               </Button>
-//             </Link>
-//             <div>
-//               <p className="text-xs uppercase tracking-[0.2em] text-teal-400">
-//                 Customer
-//               </p>
-//               <h1 className="text-3xl sm:text-4xl font-semibold mt-1">
-//                 Dashboard
-//               </h1>
-//             </div>
-//           </div>
-
-//           <Button
-//             onClick={handleLogout}
-//             className="bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/50 text-sm"
-//           >
-//             <LogOut className="w-4 h-4 mr-2" />
-//             Sign Out
-//           </Button>
-//         </div>
-
-//         {/* Top: profile + stats */}
-//         <div className="grid grid-cols-1 lg:grid-cols-[2.1fr,1fr] gap-6">
-//           {/* Profile card */}
-//           <div className="bg-gradient-to-br from-slate-900/70 to-slate-950/70 border border-slate-800 rounded-2xl p-6 sm:p-7 shadow-[0_18px_45px_rgba(15,23,42,0.85)]">
-//             <div className="flex flex-col md:flex-row gap-6 md:gap-8">
-//               {/* Avatar */}
-//               <div className="flex-shrink-0 flex flex-col items-center">
-//                 <div className="w-24 h-24 sm:w-28 sm:h-28 bg-gradient-to-br from-teal-400 to-teal-600 rounded-2xl flex items-center justify-center text-4xl font-bold text-black shadow-lg shadow-teal-500/40">
-//                   {userData.name?.charAt(0).toUpperCase()}
-//                 </div>
-//                 <p className="mt-3 text-xs text-slate-400">
-//                   Member since {userData.joinDate}
-//                 </p>
-//               </div>
-
-//               {/* Info */}
-//               <div className="flex-1 space-y-4">
-//                 <div className="flex justify-between gap-4">
-//                   <div>
-//                     <h2 className="text-2xl sm:text-3xl font-semibold">
-//                       {userData.name}
-//                     </h2>
-//                     <div className="flex items-center gap-2 mt-1.5">
-//                       <Shield className="w-4 h-4 text-teal-400" />
-//                       <span className="text-sm text-teal-300 capitalize font-medium">
-//                         {userData.role}
-//                       </span>
-//                     </div>
-//                   </div>
-
-//                   <Button
-//                     onClick={() => setIsEditing(!isEditing)}
-//                     className="h-9 bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 border border-teal-500/40 text-xs sm:text-sm"
-//                   >
-//                     <Edit className="w-4 h-4 mr-1.5" />
-//                     Edit Profile
-//                   </Button>
-//                 </div>
-
-//                 {/* Verification chips */}
-//                 <div className="flex flex-wrap gap-3">
-//                   <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/40">
-//                     <span className="w-2 h-2 rounded-full bg-emerald-400" />
-//                     <span className="text-xs text-emerald-300">
-//                       Email verified
-//                     </span>
-//                   </div>
-//                   <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/40">
-//                     <span className="w-2 h-2 rounded-full bg-emerald-400" />
-//                     <span className="text-xs text-emerald-300">
-//                       Phone verified
-//                     </span>
-//                   </div>
-//                 </div>
-
-//                 {/* Contact inline row */}
-//                 <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 pt-2 border-t border-slate-800/80 mt-2">
-//                   <div className="flex items-center gap-2 text-xs sm:text-sm">
-//                     <Mail className="w-4 h-4 text-teal-400" />
-//                     <span className="text-slate-300 break-all">
-//                       {userData.email}
-//                     </span>
-//                   </div>
-//                   <div className="flex items-center gap-2 text-xs sm:text-sm">
-//                     <Phone className="w-4 h-4 text-teal-400" />
-//                     <span className="text-slate-300">{userData.phone}</span>
-//                   </div>
-//                 </div>
-//               </div>
-//             </div>
-//           </div>
-
-//           {/* Compact stats */}
-//           <div className="grid grid-cols-2 gap-4">
-//             <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
-//               <div className="flex items-center justify-between">
-//                 <span className="text-xs text-slate-400">Total bookings</span>
-//                 <Calendar className="w-5 h-5 text-teal-400/60" />
-//               </div>
-//               <p className="mt-3 text-3xl font-semibold">
-//                 {userData.bookings}
-//               </p>
-//               <p className="mt-1 text-[11px] text-slate-500">
-//                 Keep your grooming on schedule.
-//               </p>
-//             </div>
-
-//             <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 flex flex-col justify-between">
-//               <div className="flex items-center justify-between">
-//                 <span className="text-xs text-slate-400">Reviews</span>
-//                 <Star className="w-5 h-5 text-yellow-400/70" />
-//               </div>
-//               <p className="mt-3 text-3xl font-semibold">
-//                 {userData.reviews}
-//               </p>
-//               <p className="mt-1 text-[11px] text-slate-500">
-//                 Share feedback to help your barbers.
-//               </p>
-//             </div>
-//           </div>
-//         </div>
-
-//         {/* Bottom: contact + account sections */}
-//         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-//           {/* Contact information */}
-//           <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-7 shadow-[0_16px_40px_rgba(15,23,42,0.75)]">
-//             <h3 className="text-xl sm:text-2xl font-semibold mb-5 flex items-center gap-2">
-//               <User className="w-5 h-5 text-teal-400" />
-//               <span>Contact information</span>
-//             </h3>
-
-//             <div className="space-y-5 text-sm">
-//               <div>
-//                 <label className="text-slate-400 text-xs font-semibold">
-//                   Email address
-//                 </label>
-//                 <div className="mt-2 flex items-center gap-3 px-3.5 py-3 rounded-xl bg-slate-900/70 border border-slate-800">
-//                   <Mail className="w-4 h-4 text-teal-400" />
-//                   <span className="text-slate-100 break-all">
-//                     {userData.email}
-//                   </span>
-//                 </div>
-//               </div>
-
-//               <div>
-//                 <label className="text-slate-400 text-xs font-semibold">
-//                   Phone number
-//                 </label>
-//                 <div className="mt-2 flex items-center gap-3 px-3.5 py-3 rounded-xl bg-slate-900/70 border border-slate-800">
-//                   <Phone className="w-4 h-4 text-teal-400" />
-//                   <span className="text-slate-100">{userData.phone}</span>
-//                 </div>
-//               </div>
-
-//               <div>
-//                 <label className="text-slate-400 text-xs font-semibold">
-//                   Account type
-//                 </label>
-//                 <div className="mt-2 flex items-center gap-3 px-3.5 py-3 rounded-xl bg-teal-500/10 border border-teal-500/30">
-//                   <Scissors className="w-4 h-4 text-teal-300" />
-//                   <span className="text-teal-200 capitalize font-medium">
-//                     {userData.role}
-//                   </span>
-//                 </div>
-//               </div>
-//             </div>
-//           </div>
-
-//           {/* Account statistics (wallet & loyalty removed) */}
-//           <div className="bg-slate-950/60 border border-slate-800 rounded-2xl p-7 shadow-[0_16px_40px_rgba(15,23,42,0.75)]">
-//             <h3 className="text-xl sm:text-2xl font-semibold mb-5">
-//               Account overview
-//             </h3>
-
-//             <div className="space-y-5 text-sm">
-//               <div className="flex justify-between items-center px-4 py-3 rounded-xl bg-slate-900/60">
-//                 <span className="text-slate-400">Member since</span>
-//                 <span className="text-slate-100 font-medium">
-//                   {userData.joinDate}
-//                 </span>
-//               </div>
-
-//               <div className="flex justify-between items-center px-4 py-3 rounded-xl bg-slate-900/60">
-//                 <span className="text-slate-400">Total bookings</span>
-//                 <span className="text-teal-300 font-semibold">
-//                   {userData.bookings}
-//                 </span>
-//               </div>
-
-//               <div className="flex justify-between items-center px-4 py-3 rounded-xl bg-slate-900/60">
-//                 <span className="text-slate-400">Reviews given</span>
-//                 <span className="text-yellow-300 font-semibold">
-//                   {userData.reviews}
-//                 </span>
-//               </div>
-
-//               <div className="flex justify-between items-center px-4 py-3 rounded-xl bg-orange-500/10 border border-orange-500/30">
-//                 <span className="text-slate-300">Your rating</span>
-//                 <div className="flex items-center gap-1">
-//                   {[...Array(5)].map((_, i) => (
-//                     <Star
-//                       key={i}
-//                       className={`w-4 h-4 ${
-//                         i < 4 ? "text-orange-400 fill-orange-400" : "text-slate-600"
-//                       }`}
-//                     />
-//                   ))}
-//                 </div>
-//               </div>
-//             </div>
-//           </div>
-//         </div>
-
-//         {/* Actions */}
-//         <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-4">
-//           <Link href="/my-booking">
-//             <Button className="w-full bg-teal-500 hover:bg-teal-600 text-black font-semibold py-3 rounded-xl transition-transform hover:scale-[1.03]">
-//               View bookings
-//             </Button>
-//           </Link>
-//           <Link href="/payment">
-//             <Button className="w-full bg-blue-500 hover:bg-blue-600 text-white font-semibold py-3 rounded-xl transition-transform hover:scale-[1.03]">
-//               Manage payments
-//             </Button>
-//           </Link>
-//           <Button
-//             onClick={handleLogout}
-//             className="w-full bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/50 font-semibold py-3 rounded-xl transition-transform hover:scale-[1.03]"
-//           >
-//             Sign out
-//           </Button>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// }

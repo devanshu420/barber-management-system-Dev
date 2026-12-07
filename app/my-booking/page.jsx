@@ -13,6 +13,10 @@ import {
   AlertCircle,
   Loader,
   Star,
+  CheckCircle2,
+  Info,
+  Sparkles,
+  BadgeCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import axios from "axios";
@@ -106,54 +110,54 @@ export default function MyBookingsPage() {
 
         setBookings(transformedBookings);
 
-        // if (!socket) {
-        //   socket = io(`${process.env.NEXT_PUBLIC_API_URL}`, {
-        //     transports: ["websocket"],
-        //   });
+        if (!socket) {
+          socket = io(`${process.env.NEXT_PUBLIC_API_URL}`, {
+            transports: ["websocket"],
+          });
 
-        //   socket.on("connect", () => {
-        //     socket.emit("joinUserRoom", userId);
-        //     console.log("🔌 MyBookings socket connected, joined:", userId);
-        //   });
+          socket.on("connect", () => {
+            socket.emit("joinUserRoom", userId);
+            console.log("🔌 MyBookings socket connected, joined:", userId);
+          });
 
-        //   socket.on("bookingUpdate", (payload) => {
-        //     console.log("🔔 bookingUpdate (bookings page):", payload);
-        //     const {
-        //       bookingId,
-        //       type,
-        //       newDate,
-        //       newTime,
-        //       rating,
-        //       review,
-        //       message,
-        //     } = payload;
+          socket.on("bookingUpdate", (payload) => {
+            console.log("🔔 bookingUpdate (bookings page):", payload);
+            const {
+              bookingId,
+              type,
+              newDate,
+              newTime,
+              rating,
+              review,
+              message,
+            } = payload;
 
-        //     setBookings((prev) =>
-        //       prev.map((b) => {
-        //         if (b.id !== bookingId) return b;
+            setBookings((prev) =>
+              prev.map((b) => {
+                if (b.id !== bookingId) return b;
 
-        //         if (type === "cancelled") {
-        //           return { ...b, status: "cancelled" };
-        //         }
-        //         if (type === "rescheduled") {
-        //           return {
-        //             ...b,
-        //             date: new Date(newDate).toLocaleDateString("en-GB"),
-        //             time: newTime,
-        //           };
-        //         }
-        //         if (type === "review") {
-        //           return { ...b, isReviewed: true, rating, review };
-        //         }
-        //         return b;
-        //       }),
-        //     );
-        //     window.dispatchEvent(
-        //       new CustomEvent("bb-booking-update", { detail: payload }),
-        //     );
-        //     if (message) showToast(message, "info");
-        //   });
-        // }
+                if (type === "cancelled") {
+                  return { ...b, status: "cancelled" };
+                }
+                if (type === "rescheduled") {
+                  return {
+                    ...b,
+                    date: new Date(newDate).toLocaleDateString("en-GB"),
+                    time: newTime,
+                  };
+                }
+                if (type === "review") {
+                  return { ...b, isReviewed: true, rating, review };
+                }
+                return b;
+              }),
+            );
+            window.dispatchEvent(
+              new CustomEvent("bb-booking-update", { detail: payload }),
+            );
+            if (message) showToast(message, "info");
+          });
+        }
       } catch (err) {
         if (err.response?.status === 401) {
           router.push("/auth/login");
@@ -400,15 +404,15 @@ export default function MyBookingsPage() {
   const getStatusColor = (status) => {
     switch (status) {
       case "confirmed":
-        return "bg-green-500/20 text-green-400 border border-green-500/50";
+        return "bg-emerald-500/10 text-emerald-300 border-emerald-400/25";
       case "completed":
-        return "bg-blue-500/20 text-blue-400 border border-blue-500/50";
+        return "bg-cyan-500/10 text-cyan-300 border-cyan-400/25";
       case "cancelled":
-        return "bg-red-500/20 text-red-400 border border-red-500/50";
+        return "bg-rose-500/10 text-rose-300 border-rose-400/25";
       case "pending":
-        return "bg-yellow-500/20 text-yellow-400 border border-yellow-500/50";
+        return "bg-amber-500/10 text-amber-300 border-amber-400/25";
       default:
-        return "bg-gray-500/20 text-gray-400 border border-gray-500/50";
+        return "bg-white/5 text-neutral-300 border-white/10";
     }
   };
 
@@ -449,140 +453,211 @@ export default function MyBookingsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-950 to-black text-white flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <Loader className="w-8 h-8 animate-spin text-teal-400" />
-          <p className="text-gray-400">Loading your bookings...</p>
+      <div className="min-h-screen bg-[#050607] text-[#F5F5F0] flex items-center justify-center px-4">
+        <div className="flex flex-col items-center gap-5">
+          <div className="relative flex h-16 w-16 items-center justify-center rounded-full border border-white/10 bg-white/[0.03]">
+            <Loader className="h-7 w-7 animate-spin text-[#67DCE5]" />
+          </div>
+          <div className="text-center">
+            <p className="text-[11px] font-medium uppercase tracking-[0.28em] text-neutral-500">
+              BarberBook
+            </p>
+            <p className="mt-2 text-sm text-neutral-400">
+              Loading your bookings...
+            </p>
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-950 to-black text-white py-12 px-4 sm:px-6 lg:px-8">
+    <div className="relative min-h-screen overflow-x-hidden bg-[#050607] text-[#F5F5F0]">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_at_top,rgba(103,220,229,0.07),transparent_65%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_bottom,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:100%_88px] opacity-40" />
+
       {toast && (
-        <div className="fixed top-4 right-4 z-50">
+        <div className="fixed inset-x-4 top-4 z-[60] flex justify-center sm:inset-x-auto sm:right-6 sm:justify-end">
           <div
-            className={`px-4 py-3 rounded-lg shadow-lg flex items-center gap-2 ${
+            className={`bb-toast flex w-full max-w-sm items-start gap-3 rounded-xl border px-4 py-3 shadow-2xl backdrop-blur-xl sm:w-auto ${
               toast.type === "success"
-                ? "bg-emerald-500/90 text-white"
+                ? "border-emerald-400/25 bg-[#08120F]/95 text-emerald-200"
                 : toast.type === "info"
-                  ? "bg-blue-500/90 text-white"
-                  : "bg-red-500/90 text-white"
+                  ? "border-cyan-400/25 bg-[#071318]/95 text-cyan-200"
+                  : "border-rose-400/25 bg-[#170B0D]/95 text-rose-200"
             }`}
           >
-            <AlertCircle className="w-4 h-4" />
-            <span className="text-sm">{toast.message}</span>
+            <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-current/20 bg-current/10">
+              {toast.type === "success" ? (
+                <CheckCircle2 className="h-4 w-4" />
+              ) : toast.type === "info" ? (
+                <Info className="h-4 w-4" />
+              ) : (
+                <AlertCircle className="h-4 w-4" />
+              )}
+            </span>
+            <p className="pt-1 text-sm leading-5">{toast.message}</p>
           </div>
         </div>
       )}
 
-      <div className="w-full max-w-5xl mx-auto">
-        <div className="flex items-center justify-between mb-12">
-          <div className="flex items-center space-x-4">
-            <Button
-              onClick={() => router.push("/")}
-              variant="ghost"
-              size="sm"
-              className="text-gray-400 hover:text-teal-400 hover:bg-gray-800/50"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <h1 className="text-4xl sm:text-5xl font-bold text-white">
-              My Bookings
-            </h1>
+      <div className="relative mx-auto w-full max-w-6xl px-4 pb-20 pt-8 sm:px-6 sm:pt-12 lg:px-8">
+        <header className="mb-10 sm:mb-14">
+          <button
+            type="button"
+            onClick={() => router.push("/")}
+            className="group mb-7 inline-flex h-10 items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-4 text-sm text-neutral-400 transition-colors hover:border-[#67DCE5]/30 hover:bg-[#67DCE5]/[0.06] hover:text-[#67DCE5]"
+          >
+            <ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-0.5" />
+            Back
+          </button>
+
+          <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.32em] text-[#67DCE5]/80">
+                Your Personal Space
+              </p>
+              <h1 className="text-4xl font-semibold leading-[1.05] tracking-[-0.03em] text-[#F5F5F0] sm:text-5xl lg:text-6xl">
+                My Bookings
+              </h1>
+              <p className="mt-4 max-w-xl text-sm leading-6 text-neutral-400 sm:text-base">
+                Manage your appointments and grooming experiences.
+              </p>
+            </div>
+
+            <div className="flex w-full max-w-xs items-center justify-between gap-6 rounded-2xl border border-white/[0.07] bg-white/[0.02] px-5 py-4 sm:w-auto">
+              <div>
+                <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-neutral-500">
+                  Total
+                </p>
+                <p className="mt-1 text-3xl font-semibold text-[#F5F5F0]">
+                  {bookings.length}
+                </p>
+              </div>
+              <div className="h-12 w-px bg-white/10" />
+              <div>
+                <p className="text-[10px] font-medium uppercase tracking-[0.24em] text-neutral-500">
+                  Appointments
+                </p>
+                <p className="mt-1 text-sm text-[#67DCE5]">
+                  {bookings.length === 1 ? "1 booking" : `${bookings.length} bookings`}
+                </p>
+              </div>
+            </div>
           </div>
-        </div>
+
+          <div className="mt-8 h-px w-full bg-gradient-to-r from-transparent via-white/12 to-transparent" />
+        </header>
 
         {error && (
-          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-            <p className="text-red-300 text-sm">{error}</p>
+          <div className="mb-8 flex items-start gap-3 rounded-2xl border border-rose-400/20 bg-rose-500/[0.06] p-4 sm:p-5">
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
+            <p className="text-sm leading-6 text-rose-200">{error}</p>
           </div>
         )}
 
         {bookings.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="w-16 h-16 bg-teal-500/10 rounded-full flex items-center justify-center mb-4">
-              <Scissors className="w-8 h-8 text-teal-400" />
+          <section className="bb-card-enter flex min-h-[52vh] flex-col items-center justify-center rounded-3xl border border-white/[0.07] bg-white/[0.015] px-6 py-16 text-center sm:px-10">
+            <div className="relative mb-7 flex h-20 w-20 items-center justify-center rounded-full border border-[#67DCE5]/20 bg-[#67DCE5]/[0.07]">
+              <Scissors className="h-9 w-9 text-[#67DCE5]" />
+              <span className="absolute -right-1 -top-1 flex h-7 w-7 items-center justify-center rounded-full border border-white/10 bg-[#08090A]">
+                <Sparkles className="h-3.5 w-3.5 text-[#67DCE5]" />
+              </span>
             </div>
-            <p className="text-gray-400 text-lg">You have no bookings yet.</p>
+
+            <p className="text-[11px] font-medium uppercase tracking-[0.3em] text-neutral-500">
+              Start Your Ritual
+            </p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-[#F5F5F0] sm:text-4xl">
+              No appointments yet
+            </h2>
+            <p className="mt-4 max-w-md text-sm leading-6 text-neutral-400 sm:text-base">
+              Your next grooming experience is one appointment away. Explore
+              trusted barbers and reserve a time that suits you.
+            </p>
+
             <Button
               onClick={() => router.push("/")}
-              className="mt-4 bg-teal-500 hover:bg-teal-600"
+              className="mt-8 h-12 cursor-pointer rounded-full bg-[#67DCE5] px-7 text-sm font-semibold text-[#04191B] transition-all duration-300 hover:bg-[#8AE7EE] hover:shadow-[0_0_0_1px_rgba(103,220,229,0.25),0_18px_40px_-20px_rgba(103,220,229,0.45)]"
             >
               Book an Appointment
             </Button>
-          </div>
+          </section>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-4 sm:space-y-5">
             {bookings.map((booking) => (
-              <div
+              <article
                 key={booking.id}
-                className="bg-gray-900/50 backdrop-blur-md border border-gray-800 hover:border-teal-500/50 rounded-2xl p-6 sm:p-8 transition-all duration-300 shadow-lg hover:shadow-xl"
+                className="bb-card-enter group relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#08090A] transition-all duration-300 hover:border-[#67DCE5]/25 hover:bg-[#0B0D0F] sm:rounded-3xl"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-                  <div className="flex items-start sm:items-center gap-4 flex-1">
-                    <div className="relative">
-                      <div className="w-16 h-16 rounded-full bg-teal-500/20 flex items-center justify-center border-2 border-teal-400/30">
-                        <Scissors className="w-8 h-8 text-teal-400" />
-                      </div>
+                <div className="pointer-events-none absolute inset-y-0 left-0 w-px bg-gradient-to-b from-transparent via-[#67DCE5]/30 to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
+
+                <div className="flex flex-col gap-6 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between lg:gap-8 lg:p-7">
+                  <div className="flex min-w-0 flex-1 items-start gap-4 sm:gap-5">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.03] sm:h-16 sm:w-16">
+                      <Scissors className="h-6 w-6 text-[#67DCE5] sm:h-7 sm:w-7" />
                     </div>
 
-                    <div className="flex-1">
-                      {/* ✅ Booking number line */}
-                      <h3 className="text-sm font-semibold text-teal-300 mb-1">
-                        Booking No : {booking.bookingNumber}
-                      </h3>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-500">
+                          Ref · {booking.bookingNumber}
+                        </span>
+                        <span
+                          className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] ${getStatusColor(
+                            booking.status,
+                          )}`}
+                        >
+                          {booking.status}
+                        </span>
+                      </div>
 
-                      {/* Service / services */}
-                      <h3 className="text-xl sm:text-2xl font-bold text-white mb-2">
+                      <h3 className="mt-3 truncate text-xl font-semibold tracking-[-0.015em] text-[#F5F5F0] sm:text-2xl">
                         {booking.service}
                       </h3>
 
-                      <div className="space-y-2 text-sm text-gray-400">
-                        <div className="flex items-center space-x-2">
-                          <MapPin className="w-4 h-4 text-teal-400" />
-                          <span>{booking.shopName}</span>
+                      <div className="mt-3 space-y-1.5 text-sm text-neutral-400">
+                        <div className="flex items-center gap-2">
+                          <User className="h-4 w-4 shrink-0 text-[#67DCE5]/80" />
+                          <span className="truncate">{booking.shopName}</span>
                         </div>
-                        <div className="flex items-center space-x-2">
-                          <User className="w-4 h-4 text-teal-400" />
-                          <span>{booking.shopLocation}</span>
+                        <div className="flex items-center gap-2">
+                          <MapPin className="h-4 w-4 shrink-0 text-[#67DCE5]/80" />
+                          <span className="truncate">
+                            {booking.shopLocation}
+                          </span>
                         </div>
-                        <div className="flex flex-wrap gap-4 mt-2">
-                          <div className="flex items-center space-x-2">
-                            <Calendar className="w-4 h-4 text-teal-400" />
-                            <span>{booking.date}</span>
-                          </div>
-                          <div className="flex items-center space-x-2">
-                            <Clock className="w-4 h-4 text-teal-400" />
-                            <span>
-                              {booking.time.startTime} - {booking.time.endTime}
-                            </span>
-                          </div>
+                      </div>
+
+                      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/[0.06] pt-4 text-sm text-neutral-300">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="h-4 w-4 text-[#67DCE5]/80" />
+                          <span>{booking.date}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Clock className="h-4 w-4 text-[#67DCE5]/80" />
+                          <span>
+                            {booking.time.startTime} – {booking.time.endTime}
+                          </span>
                         </div>
                       </div>
                     </div>
                   </div>
 
-                  {/* Right side same as before */}
-                  <div className="flex flex-col sm:flex-col-reverse items-start sm:items-end gap-3">
-                    <div
-                      className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold capitalize ${getStatusColor(
-                        booking.status,
-                      )}`}
-                    >
-                      {booking.status}
+                  <div className="flex shrink-0 flex-col gap-4 border-t border-white/[0.06] pt-5 lg:min-w-[220px] lg:items-end lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+                    <div className="flex w-full items-center justify-between lg:w-auto lg:flex-col lg:items-end lg:gap-1">
+                      <span className="text-[10px] font-medium uppercase tracking-[0.24em] text-neutral-500">
+                        Amount
+                      </span>
+                      <span className="text-2xl font-semibold tracking-[-0.02em] text-[#67DCE5] sm:text-3xl">
+                        {booking.price}
+                      </span>
                     </div>
 
-                    <span className="text-lg sm:text-2xl font-bold text-teal-400">
-                      {booking.price}
-                    </span>
-
-                    <div className="flex gap-2 w-full sm:w-auto">
+                    <div className="flex w-full flex-wrap gap-2 lg:w-auto lg:justify-end">
                       <Button
                         onClick={() => handleViewDetails(booking)}
-                        className="flex-1 sm:flex-none bg-teal-500/20 cursor-pointer hover:bg-teal-500/30 text-teal-400 border border-teal-500/50 text-sm px-3 py-2 rounded-lg"
+                        className="h-10 flex-1 cursor-pointer rounded-full border border-white/10 bg-white/[0.03] px-4 text-sm text-neutral-200 transition-all duration-300 hover:border-[#67DCE5]/40 hover:bg-[#67DCE5]/[0.08] hover:text-[#67DCE5] sm:flex-none"
                       >
                         Details
                       </Button>
@@ -592,7 +667,7 @@ export default function MyBookingsPage() {
                         <Button
                           onClick={() => openRescheduleModal(booking)}
                           disabled={actionLoading}
-                          className="flex-1 sm:flex-none bg-blue-500/20 cursor-pointer hover:bg-blue-500/30 text-blue-400 border border-blue-500/50 text-sm px-3 py-2 rounded-lg disabled:opacity-50"
+                          className="h-10 flex-1 cursor-pointer rounded-full border border-cyan-400/20 bg-cyan-400/[0.07] px-4 text-sm text-cyan-200 transition-all duration-300 hover:border-cyan-400/40 hover:bg-cyan-400/[0.12] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                         >
                           Reschedule
                         </Button>
@@ -602,7 +677,7 @@ export default function MyBookingsPage() {
                         <Button
                           onClick={() => openCancelModal(booking)}
                           disabled={actionLoading}
-                          className="flex-1 sm:flex-none bg-red-500/20 cursor-pointer hover:bg-red-500/30 text-red-400 border border-red-500/50 text-sm px-3 py-2 rounded-lg disabled:opacity-50"
+                          className="h-10 flex-1 cursor-pointer rounded-full border border-rose-400/20 bg-rose-400/[0.07] px-4 text-sm text-rose-200 transition-all duration-300 hover:border-rose-400/40 hover:bg-rose-400/[0.12] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                         >
                           Cancel
                         </Button>
@@ -613,7 +688,7 @@ export default function MyBookingsPage() {
                           <Button
                             onClick={() => openReviewModal(booking)}
                             disabled={actionLoading}
-                            className="flex-1 sm:flex-none cursor-pointer bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/50 text-sm px-3 py-2 rounded-lg disabled:opacity-50"
+                            className="h-10 flex-1 cursor-pointer rounded-full border border-[#67DCE5]/20 bg-[#67DCE5]/[0.07] px-4 text-sm text-[#67DCE5] transition-all duration-300 hover:border-[#67DCE5]/40 hover:bg-[#67DCE5]/[0.12] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-none"
                           >
                             Add Review
                           </Button>
@@ -621,7 +696,7 @@ export default function MyBookingsPage() {
                     </div>
                   </div>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         )}
@@ -629,178 +704,194 @@ export default function MyBookingsPage() {
         {/* Details modal */}
         {showDetails && selectedBooking && (
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-40 px-4 py-6 animate-fadeIn"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 px-4 py-6 backdrop-blur-md bb-modal-overlay"
             onClick={handleCloseDetails}
           >
             <div
-              className="bg-gradient-to-br from-gray-900 via-gray-950 to-black border border-gray-800 rounded-2xl shadow-2xl p-10 max-w-3xl w-full relative"
+              className="bb-modal relative my-auto w-full max-w-3xl overflow-hidden rounded-3xl border border-white/[0.08] bg-[#08090A]/95 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]"
               onClick={(e) => e.stopPropagation()}
             >
-              <button
-                className="absolute top-4 right-4 p-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-gray-400 hover:text-white transition"
-                onClick={handleCloseDetails}
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_at_top,rgba(103,220,229,0.08),transparent_70%)]" />
 
-              <h2 className="text-3xl font-bold text-white mb-2">
-                Booking Details
-              </h2>
-              <p className="text-gray-400 text-sm mb-6">
-                Booking Number: #{selectedBooking.bookingNumber}
-              </p>
+              <div className="relative max-h-[calc(100vh-3rem)] overflow-y-auto p-6 sm:p-8 lg:p-10">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-[#67DCE5]/80">
+                      Booking Reference
+                    </p>
+                    <h2 className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-[#F5F5F0] sm:text-3xl">
+                      Booking Details
+                    </h2>
+                    <p className="mt-2 font-mono text-sm text-neutral-500">
+                      #{selectedBooking.bookingNumber}
+                    </p>
+                  </div>
 
-              <div className="w-16 h-1 bg-gradient-to-r from-teal-500 to-teal-600 rounded-full mb-8"></div>
+                  <button
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-neutral-400 transition-colors hover:border-white/20 hover:bg-white/[0.07] hover:text-white"
+                    onClick={handleCloseDetails}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div className="space-y-5">
-                  <div className="flex items-center gap-3">
-                    <Scissors className="w-6 h-6 text-teal-400" />
-                    <div>
-                      <p className="text-gray-400 text-sm">Services</p>
+                <div className="my-7 h-px w-full bg-gradient-to-r from-[#67DCE5]/40 via-white/10 to-transparent" />
 
-                      <div className="text-white font-semibold space-y-1">
-                        {selectedBooking?.services?.length > 0 ? (
-                          selectedBooking.services.map((service, index) => (
-                            <p key={index}>
-                              {service.name}{" "}
-                              <span className="text-gray-400">
-                                - ₹{service.price}
-                              </span>
-                            </p>
-                          ))
-                        ) : (
-                          <p className="text-gray-400">No services</p>
-                        )}
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:gap-8">
+                  <div className="space-y-5">
+                    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.015] p-5">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#67DCE5]/15 bg-[#67DCE5]/[0.06]">
+                          <Scissors className="h-5 w-5 text-[#67DCE5]" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-neutral-500">
+                            Services
+                          </p>
+                          <div className="mt-1.5 space-y-1 text-sm font-medium text-[#F5F5F0]">
+                            {selectedBooking?.services?.length > 0 ? (
+                              selectedBooking.services.map(
+                                (service, index) => (
+                                  <p key={index}>
+                                    {service.name}{" "}
+                                    <span className="font-normal text-neutral-500">
+                                      · ₹{service.price}
+                                    </span>
+                                  </p>
+                                ),
+                              )
+                            ) : (
+                              <p className="font-normal text-neutral-500">
+                                No services
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.015] p-5">
+                      <div className="flex items-start gap-3">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.03]">
+                          <MapPin className="h-5 w-5 text-[#67DCE5]" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-neutral-500">
+                            Studio
+                          </p>
+                          <p className="mt-1.5 text-sm font-semibold text-[#F5F5F0]">
+                            {selectedBooking.shopId?.shopName}
+                          </p>
+                          <p className="mt-1 text-sm leading-5 text-neutral-400">
+                            {selectedBooking.shopId?.location?.address}
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <MapPin className="w-6 h-6 text-teal-400" />
-                    <div>
-                      <p className="text-gray-400 text-sm">Shop</p>
-                      <p className="text-white font-semibold">
-                        {selectedBooking.shopId?.shopName}
+                  <div className="space-y-5">
+                    <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                      <div className="rounded-2xl border border-white/[0.06] bg-white/[0.015] p-5">
+                        <div className="flex items-center gap-2">
+                          <Calendar className="h-4 w-4 text-[#67DCE5]" />
+                          <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-neutral-500">
+                            Date
+                          </p>
+                        </div>
+                        <p className="mt-3 text-sm font-semibold text-[#F5F5F0]">
+                          {new Date(
+                            selectedBooking.bookingDate,
+                          ).toLocaleDateString("en-GB")}
+                        </p>
+                      </div>
+
+                      <div className="rounded-2xl border border-white/[0.06] bg-white/[0.015] p-5">
+                        <div className="flex items-center gap-2">
+                          <Clock className="h-4 w-4 text-[#67DCE5]" />
+                          <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-neutral-500">
+                            Time
+                          </p>
+                        </div>
+                        <p className="mt-3 text-sm font-semibold text-[#F5F5F0]">
+                          {selectedBooking.bookingTime.startTime} –{" "}
+                          {selectedBooking.bookingTime.endTime}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-[#67DCE5]/15 bg-[#67DCE5]/[0.045] p-5">
+                      <p className="text-[10px] font-medium uppercase tracking-[0.22em] text-neutral-400">
+                        Total Amount
+                      </p>
+                      <p className="mt-2 text-3xl font-semibold tracking-[-0.02em] text-[#67DCE5]">
+                        ₹{selectedBooking.finalAmount || selectedBooking.amount}
                       </p>
                     </div>
-                  </div>
 
-                  <div className="flex items-center gap-3">
-                    <MapPin className="w-6 h-6 text-teal-400" />
-                    <div>
-                      <p className="text-gray-400 text-sm">Location</p>
-                      <p className="text-white font-semibold">
-                        {selectedBooking.shopId?.location?.address}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="space-y-5">
-                  <div className="flex items-center gap-3">
-                    <Calendar className="w-6 h-6 text-teal-400" />
-                    <div>
-                      <p className="text-gray-400 text-sm">Date</p>
-                      <p className="text-white font-semibold">
-                        {new Date(
-                          selectedBooking.bookingDate,
-                        ).toLocaleDateString("en-GB")}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <Clock className="w-6 h-6 text-teal-400" />
-                    <div>
-                      <p className="text-gray-400 text-sm">Time</p>
-                      <p className="text-white font-semibold">
-                        {selectedBooking.bookingTime.startTime} –{" "}
-                        {selectedBooking.bookingTime.endTime}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="border-t border-gray-800 pt-4">
-                    <p className="text-gray-400 text-sm">Total Amount</p>
-                    <p className="text-3xl font-bold text-teal-400">
-                      ₹{selectedBooking.finalAmount || selectedBooking.amount}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div
-                className={`mt-8 p-4 rounded-lg flex items-start gap-3 ${
-                  selectedBooking.status === "confirmed"
-                    ? "bg-green-500/10 border border-green-500/30"
-                    : selectedBooking.status === "completed"
-                      ? "bg-blue-500/10 border border-blue-500/30"
-                      : selectedBooking.status === "cancelled"
-                        ? "bg-red-500/10 border border-red-500/30"
-                        : "bg-yellow-500/10 border border-yellow-500/30"
-                }`}
-              >
-                <AlertCircle
-                  className={`w-6 h-6 flex-shrink-0 ${
-                    selectedBooking.status === "confirmed"
-                      ? "text-green-400"
-                      : selectedBooking.status === "completed"
-                        ? "text-blue-400"
-                        : selectedBooking.status === "cancelled"
-                          ? "text-red-400"
-                          : "text-yellow-400"
-                  }`}
-                />
-                <p className="text-sm text-gray-300">
-                  {selectedBooking.status === "confirmed" &&
-                    "Your booking is confirmed! Please arrive 5 minutes early."}
-                  {selectedBooking.status === "completed" &&
-                    "Thank you for using our service!"}
-                  {selectedBooking.status === "cancelled" &&
-                    "This booking has been cancelled."}
-                  {selectedBooking.status === "pending" &&
-                    "Your booking is pending confirmation."}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap md:flex-nowrap gap-3 mt-6">
-                {selectedBooking.status === "completed" &&
-                  !selectedBooking.isReviewed && (
-                    <Button
-                      onClick={() => openReviewModal(selectedBooking)}
-                      className="flex-1 bg-purple-500 hover:bg-purple-600 text-white cursor-pointer"
+                    <div
+                      className={`flex items-start gap-3 rounded-2xl border p-5 ${getStatusColor(
+                        selectedBooking.status,
+                      )}`}
                     >
-                      Add Review
+                      <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0" />
+                      <div>
+                        <p className="text-[10px] font-medium uppercase tracking-[0.22em] opacity-80">
+                          Booking Status
+                        </p>
+                        <p className="mt-1.5 text-sm leading-6 text-neutral-200">
+                          {selectedBooking.status === "confirmed" &&
+                            "Your booking is confirmed! Please arrive 5 minutes early."}
+                          {selectedBooking.status === "completed" &&
+                            "Thank you for using our service!"}
+                          {selectedBooking.status === "cancelled" &&
+                            "This booking has been cancelled."}
+                          {selectedBooking.status === "pending" &&
+                            "Your booking is pending confirmation."}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                  {selectedBooking.status === "completed" &&
+                    !selectedBooking.isReviewed && (
+                      <Button
+                        onClick={() => openReviewModal(selectedBooking)}
+                        className="h-11 flex-1 cursor-pointer rounded-full border border-[#67DCE5]/20 bg-[#67DCE5]/[0.08] text-sm font-medium text-[#67DCE5] transition-colors hover:bg-[#67DCE5]/[0.14]"
+                      >
+                        Add Review
+                      </Button>
+                    )}
+
+                  {(selectedBooking.status === "pending" ||
+                    selectedBooking.status === "confirmed") && (
+                    <Button
+                      onClick={() => openRescheduleModal(selectedBooking)}
+                      className="h-11 flex-1 cursor-pointer rounded-full border border-cyan-400/20 bg-cyan-400/[0.07] text-sm font-medium text-cyan-200 transition-colors hover:bg-cyan-400/[0.13]"
+                    >
+                      Reschedule
                     </Button>
                   )}
 
-                {(selectedBooking.status === "pending" ||
-                  selectedBooking.status === "confirmed") && (
-                  <Button
-                    onClick={() => openRescheduleModal(selectedBooking)}
-                    className="flex-1 bg-blue-500 hover:bg-blue-600 text-white"
-                  >
-                    Reschedule
-                  </Button>
-                )}
+                  {selectedBooking.status === "pending" && (
+                    <Button
+                      onClick={() => openCancelModal(selectedBooking)}
+                      className="h-11 flex-1 cursor-pointer rounded-full border border-rose-400/20 bg-rose-400/[0.07] text-sm font-medium text-rose-200 transition-colors hover:bg-rose-400/[0.13]"
+                    >
+                      Cancel
+                    </Button>
+                  )}
 
-                {selectedBooking.status === "pending" && (
                   <Button
-                    onClick={() => openCancelModal(selectedBooking)}
-                    className="flex-1 bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/50 cursor-pointer"
+                    onClick={handleCloseDetails}
+                    variant="outline"
+                    className="h-11 flex-1 cursor-pointer rounded-full border-white/10 bg-white/[0.03] text-sm font-medium text-neutral-200 transition-colors hover:bg-white/[0.07]"
                   >
-                    Cancel
+                    Close
                   </Button>
-                )}
-
-                <Button
-                  onClick={handleCloseDetails}
-                  variant="outline"
-                  className="flex-1 bg-gray-800/50 hover:bg-gray-700 cursor-pointer"
-                >
-                  Close
-                </Button>
+                </div>
               </div>
             </div>
           </div>
@@ -809,69 +900,87 @@ export default function MyBookingsPage() {
         {/* Cancel modal */}
         {showCancelModal && selectedBooking && (
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 px-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 px-4 py-6 backdrop-blur-md bb-modal-overlay"
             onClick={closeCancelModal}
           >
             <div
-              className="bg-gray-900 border border-gray-800 rounded-2xl shadow-xl w-full max-w-lg p-6 animate-fadeIn"
+              className="bb-modal relative my-auto w-full max-w-lg overflow-hidden rounded-3xl border border-white/[0.08] bg-[#08090A]/95 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold text-white">
-                  Cancel Booking
-                </h2>
-                <button
-                  className="text-gray-400 hover:text-white"
-                  onClick={closeCancelModal}
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <p className="text-sm text-gray-400 mb-4">
-                Please provide a reason for cancelling this booking.
-              </p>
-
-              <label className="block text-sm text-gray-300 mb-1">
-                Cancellation Reason <span className="text-red-400">*</span>
-              </label>
-              <textarea
-                value={cancelReason}
-                onChange={(e) => setCancelReason(e.target.value)}
-                rows={4}
-                className="w-full bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-100 px-3 py-2 focus:outline-none focus:border-red-500"
-                placeholder="E.g., Not available at this time..."
-              />
-
-              {cancelError && (
-                <p className="text-xs text-red-400 mt-2">{cancelError}</p>
-              )}
-
-              <div className="flex justify-end gap-3 mt-6">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={closeCancelModal}
-                  className="bg-gray-800/60 hover:bg-gray-700 text-gray-200"
-                  disabled={actionLoading}
-                >
-                  Close
-                </Button>
-                <Button
-                  type="button"
-                  onClick={submitCancel}
-                  disabled={actionLoading}
-                  className="bg-red-500 hover:bg-red-600 text-white disabled:opacity-60"
-                >
-                  {actionLoading ? (
-                    <span className="flex items-center gap-2">
-                      <Loader className="w-4 h-4 animate-spin" />
-                      Cancelling...
+              <div className="p-6 sm:p-8">
+                <div className="flex items-start justify-between gap-4">
+                  <div className="flex items-start gap-4">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-rose-400/20 bg-rose-400/[0.08]">
+                      <AlertCircle className="h-5 w-5 text-rose-300" />
                     </span>
-                  ) : (
-                    "Confirm Cancel"
+                    <div>
+                      <h2 className="text-xl font-semibold tracking-[-0.02em] text-[#F5F5F0] sm:text-2xl">
+                        Cancel Booking
+                      </h2>
+                      <p className="mt-2 text-sm leading-6 text-neutral-400">
+                        Please provide a reason for cancelling this booking.
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-neutral-400 transition-colors hover:border-white/20 hover:text-white"
+                    onClick={closeCancelModal}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="mt-7">
+                  <label
+                    htmlFor="cancel-reason"
+                    className="mb-2 block text-[11px] font-medium uppercase tracking-[0.2em] text-neutral-400"
+                  >
+                    Cancellation Reason <span className="text-rose-400">*</span>
+                  </label>
+                  <textarea
+                    id="cancel-reason"
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    rows={4}
+                    className="w-full resize-none rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3 text-sm leading-6 text-[#F5F5F0] outline-none transition-colors placeholder:text-neutral-600 focus:border-rose-400/45 focus:bg-white/[0.035]"
+                    placeholder="E.g., Not available at this time..."
+                  />
+
+                  {cancelError && (
+                    <p className="mt-2 flex items-center gap-2 text-xs text-rose-300">
+                      <AlertCircle className="h-3.5 w-3.5" />
+                      {cancelError}
+                    </p>
                   )}
-                </Button>
+                </div>
+
+                <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={closeCancelModal}
+                    className="h-11 cursor-pointer rounded-full border-white/10 bg-white/[0.03] px-6 text-sm font-medium text-neutral-200 transition-colors hover:bg-white/[0.07]"
+                    disabled={actionLoading}
+                  >
+                    Close
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={submitCancel}
+                    disabled={actionLoading}
+                    className="h-11 cursor-pointer rounded-full border border-rose-400/25 bg-rose-500/15 px-6 text-sm font-semibold text-rose-200 transition-colors hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {actionLoading ? (
+                      <span className="flex items-center gap-2">
+                        <Loader className="h-4 w-4 animate-spin" />
+                        Cancelling...
+                      </span>
+                    ) : (
+                      "Confirm Cancel"
+                    )}
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
@@ -880,106 +989,133 @@ export default function MyBookingsPage() {
         {/* Reschedule modal */}
         {showRescheduleModal && selectedBooking && (
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 px-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 px-4 py-6 backdrop-blur-md bb-modal-overlay"
             onClick={closeRescheduleModal}
           >
             <div
-              className="bg-gray-900 border border-gray-800 rounded-2xl shadow-xl w-full max-w-xl p-6 animate-fadeIn"
+              className="bb-modal relative my-auto w-full max-w-xl overflow-hidden rounded-3xl border border-white/[0.08] bg-[#08090A]/95 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold text-white">
-                  Reschedule Booking
-                </h2>
-                <button
-                  className="text-gray-400 hover:text-white"
-                  onClick={closeRescheduleModal}
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
+              <div className="p-6 sm:p-8">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-[#67DCE5]/80">
+                      Change Schedule
+                    </p>
+                    <h2 className="mt-2 text-xl font-semibold tracking-[-0.02em] text-[#F5F5F0] sm:text-2xl">
+                      Reschedule Booking
+                    </h2>
+                  </div>
 
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm text-gray-300 mb-1">
-                    New Date <span className="text-red-400">*</span>
-                  </label>
-                  <input
-                    type="date"
-                    value={rescheduleDate}
-                    onChange={(e) => setRescheduleDate(e.target.value)}
-                    className="w-full bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-100 px-3 py-2 focus:outline-none focus:border-blue-500"
-                  />
+                  <button
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-neutral-400 transition-colors hover:border-white/20 hover:text-white"
+                    onClick={closeRescheduleModal}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="mt-7 space-y-5">
                   <div>
-                    <label className="block text-sm text-gray-300 mb-1">
-                      Start Time <span className="text-red-400">*</span>
+                    <label
+                      htmlFor="reschedule-date"
+                      className="mb-2 block text-[11px] font-medium uppercase tracking-[0.2em] text-neutral-400"
+                    >
+                      New Date <span className="text-rose-400">*</span>
                     </label>
                     <input
-                      type="time"
-                      value={rescheduleStart}
-                      onChange={(e) => setRescheduleStart(e.target.value)}
-                      className="w-full bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-100 px-3 py-2 focus:outline-none focus:border-blue-500"
+                      id="reschedule-date"
+                      type="date"
+                      value={rescheduleDate}
+                      onChange={(e) => setRescheduleDate(e.target.value)}
+                      className="h-12 w-full rounded-2xl border border-white/10 bg-white/[0.02] px-4 text-sm text-[#F5F5F0] outline-none transition-colors focus:border-[#67DCE5]/45 focus:bg-white/[0.035] [color-scheme:dark]"
                     />
                   </div>
+
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="reschedule-start"
+                        className="mb-2 block text-[11px] font-medium uppercase tracking-[0.2em] text-neutral-400"
+                      >
+                        Start Time <span className="text-rose-400">*</span>
+                      </label>
+                      <input
+                        id="reschedule-start"
+                        type="time"
+                        value={rescheduleStart}
+                        onChange={(e) => setRescheduleStart(e.target.value)}
+                        className="h-12 w-full rounded-2xl border border-white/10 bg-white/[0.02] px-4 text-sm text-[#F5F5F0] outline-none transition-colors focus:border-[#67DCE5]/45 focus:bg-white/[0.035] [color-scheme:dark]"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="reschedule-end"
+                        className="mb-2 block text-[11px] font-medium uppercase tracking-[0.2em] text-neutral-400"
+                      >
+                        End Time <span className="text-rose-400">*</span>
+                      </label>
+                      <input
+                        id="reschedule-end"
+                        type="time"
+                        value={rescheduleEnd}
+                        onChange={(e) => setRescheduleEnd(e.target.value)}
+                        className="h-12 w-full rounded-2xl border border-white/10 bg-white/[0.02] px-4 text-sm text-[#F5F5F0] outline-none transition-colors focus:border-[#67DCE5]/45 focus:bg-white/[0.035] [color-scheme:dark]"
+                      />
+                    </div>
+                  </div>
+
                   <div>
-                    <label className="block text-sm text-gray-300 mb-1">
-                      End Time <span className="text-red-400">*</span>
+                    <label
+                      htmlFor="reschedule-reason"
+                      className="mb-2 block text-[11px] font-medium uppercase tracking-[0.2em] text-neutral-400"
+                    >
+                      Reason <span className="text-neutral-600">(optional)</span>
                     </label>
-                    <input
-                      type="time"
-                      value={rescheduleEnd}
-                      onChange={(e) => setRescheduleEnd(e.target.value)}
-                      className="w-full bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-100 px-3 py-2 focus:outline-none focus:border-blue-500"
+                    <textarea
+                      id="reschedule-reason"
+                      value={rescheduleReason}
+                      onChange={(e) => setRescheduleReason(e.target.value)}
+                      rows={3}
+                      className="w-full resize-none rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3 text-sm leading-6 text-[#F5F5F0] outline-none transition-colors placeholder:text-neutral-600 focus:border-[#67DCE5]/45 focus:bg-white/[0.035]"
+                      placeholder="E.g., Schedule conflict..."
                     />
                   </div>
-                </div>
 
-                <div>
-                  <label className="block text-sm text-gray-300 mb-1">
-                    Reason (optional)
-                  </label>
-                  <textarea
-                    value={rescheduleReason}
-                    onChange={(e) => setRescheduleReason(e.target.value)}
-                    rows={3}
-                    className="w-full bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-100 px-3 py-2 focus:outline-none focus:border-blue-500"
-                    placeholder="E.g., Schedule conflict..."
-                  />
-                </div>
-
-                {rescheduleError && (
-                  <p className="text-xs text-red-400">{rescheduleError}</p>
-                )}
-              </div>
-
-              <div className="flex justify-end gap-3 mt-6">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={closeRescheduleModal}
-                  className="bg-gray-800/60 hover:bg-gray-700 text-gray-200"
-                  disabled={actionLoading}
-                >
-                  Close
-                </Button>
-                <Button
-                  type="button"
-                  onClick={submitReschedule}
-                  disabled={actionLoading}
-                  className="bg-blue-500 hover:bg-blue-600 text-white disabled:opacity-60"
-                >
-                  {actionLoading ? (
-                    <span className="flex items-center gap-2">
-                      <Loader className="w-4 h-4 animate-spin" />
-                      Rescheduling...
-                    </span>
-                  ) : (
-                    "Confirm Reschedule"
+                  {rescheduleError && (
+                    <p className="flex items-center gap-2 text-xs text-rose-300">
+                      <AlertCircle className="h-3.5 w-3.5" />
+                      {rescheduleError}
+                    </p>
                   )}
-                </Button>
+                </div>
+
+                <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={closeRescheduleModal}
+                    className="h-11 cursor-pointer rounded-full border-white/10 bg-white/[0.03] px-6 text-sm font-medium text-neutral-200 transition-colors hover:bg-white/[0.07]"
+                    disabled={actionLoading}
+                  >
+                    Close
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={submitReschedule}
+                    disabled={actionLoading}
+                    className="h-11 cursor-pointer rounded-full border border-cyan-400/25 bg-cyan-400/15 px-6 text-sm font-semibold text-cyan-100 transition-colors hover:bg-cyan-400/25 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {actionLoading ? (
+                      <span className="flex items-center gap-2">
+                        <Loader className="h-4 w-4 animate-spin" />
+                        Rescheduling...
+                      </span>
+                    ) : (
+                      "Confirm Reschedule"
+                    )}
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
@@ -988,1231 +1124,187 @@ export default function MyBookingsPage() {
         {/* Review modal */}
         {showReviewModal && selectedBooking && (
           <div
-            className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 px-4"
+            className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/80 px-4 py-6 backdrop-blur-md bb-modal-overlay"
             onClick={closeReviewModal}
           >
             <div
-              className="bg-gray-900 border border-gray-800 rounded-2xl shadow-xl w-full max-w-lg p-6 animate-fadeIn"
+              className="bb-modal relative my-auto w-full max-w-lg overflow-hidden rounded-3xl border border-white/[0.08] bg-[#08090A]/95 shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)]"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-semibold text-white">Add Review</h2>
-                <button
-                  className="text-gray-400 hover:text-white"
-                  onClick={closeReviewModal}
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <p className="text-sm text-gray-300 mb-1">Rating</p>
-                  <div className="flex items-center gap-1">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() => setReviewRating(star)}
-                        className="p-1"
-                      >
-                        <Star
-                          className={`w-6 h-6 ${
-                            star <= reviewRating
-                              ? "text-yellow-400 fill-yellow-400"
-                              : "text-gray-600"
-                          }`}
-                        />
-                      </button>
-                    ))}
+              <div className="p-6 sm:p-8">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <p className="text-[10px] font-medium uppercase tracking-[0.28em] text-[#67DCE5]/80">
+                      Share Feedback
+                    </p>
+                    <h2 className="mt-2 text-xl font-semibold tracking-[-0.02em] text-[#F5F5F0] sm:text-2xl">
+                      Add Review
+                    </h2>
                   </div>
+
+                  <button
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.03] text-neutral-400 transition-colors hover:border-white/20 hover:text-white"
+                    onClick={closeReviewModal}
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
                 </div>
 
-                <div>
-                  <label className="block text-sm text-gray-300 mb-1">
-                    Write your review <span className="text-red-400">*</span>
-                  </label>
-                  <textarea
-                    value={reviewText}
-                    onChange={(e) => setReviewText(e.target.value)}
-                    rows={4}
-                    className="w-full bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-100 px-3 py-2 focus:outline-none focus:border-purple-500"
-                    placeholder="Share your experience..."
-                  />
-                </div>
+                <div className="mt-7 space-y-6">
+                  <div>
+                    <p className="mb-3 text-[11px] font-medium uppercase tracking-[0.2em] text-neutral-400">
+                      Rating
+                    </p>
+                    <div className="flex items-center gap-2">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          key={star}
+                          type="button"
+                          onClick={() => setReviewRating(star)}
+                          aria-label={`Rate ${star} star${star > 1 ? "s" : ""}`}
+                          className="group rounded-full p-1 transition-transform duration-200 hover:scale-110"
+                        >
+                          <Star
+                            className={`h-7 w-7 transition-colors duration-200 ${
+                              star <= reviewRating
+                                ? "fill-[#67DCE5] text-[#67DCE5]"
+                                : "text-neutral-700 group-hover:text-neutral-500"
+                            }`}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
-                {reviewError && (
-                  <p className="text-xs text-red-400">{reviewError}</p>
-                )}
-              </div>
+                  <div>
+                    <label
+                      htmlFor="review-text"
+                      className="mb-2 block text-[11px] font-medium uppercase tracking-[0.2em] text-neutral-400"
+                    >
+                      Write Your Review <span className="text-rose-400">*</span>
+                    </label>
+                    <textarea
+                      id="review-text"
+                      value={reviewText}
+                      onChange={(e) => setReviewText(e.target.value)}
+                      rows={4}
+                      className="w-full resize-none rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3 text-sm leading-6 text-[#F5F5F0] outline-none transition-colors placeholder:text-neutral-600 focus:border-[#67DCE5]/45 focus:bg-white/[0.035]"
+                      placeholder="Share your experience..."
+                    />
+                  </div>
 
-              <div className="flex justify-end gap-3 mt-6">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={closeReviewModal}
-                  className="bg-gray-800/60 hover:bg-gray-700 text-gray-200"
-                  disabled={actionLoading}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  onClick={submitReview}
-                  disabled={actionLoading}
-                  className="bg-purple-500 hover:bg-purple-600 text-white disabled:opacity-60"
-                >
-                  {actionLoading ? (
-                    <span className="flex items-center gap-2">
-                      <Loader className="w-4 h-4 animate-spin" />
-                      Submitting...
-                    </span>
-                  ) : (
-                    "Submit Review"
+                  {reviewError && (
+                    <p className="flex items-center gap-2 text-xs text-rose-300">
+                      <AlertCircle className="h-3.5 w-3.5" />
+                      {reviewError}
+                    </p>
                   )}
-                </Button>
+                </div>
+
+                <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={closeReviewModal}
+                    className="h-11 cursor-pointer rounded-full border-white/10 bg-white/[0.03] px-6 text-sm font-medium text-neutral-200 transition-colors hover:bg-white/[0.07]"
+                    disabled={actionLoading}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={submitReview}
+                    disabled={actionLoading}
+                    className="h-11 cursor-pointer rounded-full bg-[#67DCE5] px-6 text-sm font-semibold text-[#04191B] transition-all duration-300 hover:bg-[#8AE7EE] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {actionLoading ? (
+                      <span className="flex items-center gap-2">
+                        <Loader className="h-4 w-4 animate-spin" />
+                        Submitting...
+                      </span>
+                    ) : (
+                      "Submit Review"
+                    )}
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
         )}
       </div>
 
-      <style jsx>{`
-        @keyframes fadeIn {
-          0% {
+      <style jsx global>{`
+        .bb-card-enter {
+          animation: bbCardEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .bb-modal-overlay {
+          animation: bbOverlay 0.2s ease-out both;
+        }
+
+        .bb-modal {
+          animation: bbModal 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .bb-toast {
+          animation: bbToast 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @keyframes bbCardEnter {
+          from {
             opacity: 0;
-            transform: scale(0.95);
+            transform: translateY(14px);
           }
-          100% {
+          to {
             opacity: 1;
-            transform: scale(1);
+            transform: translateY(0);
           }
         }
 
-        .animate-fadeIn {
-          animation: fadeIn 0.2s ease-out forwards;
+        @keyframes bbOverlay {
+          from {
+            opacity: 0;
+          }
+          to {
+            opacity: 1;
+          }
+        }
+
+        @keyframes bbModal {
+          from {
+            opacity: 0;
+            transform: translateY(16px) scale(0.98);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+
+        @keyframes bbToast {
+          from {
+            opacity: 0;
+            transform: translateY(-10px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .bb-card-enter,
+          .bb-modal-overlay,
+          .bb-modal,
+          .bb-toast {
+            animation: none;
+          }
+
+          * {
+            transition-duration: 0.01ms !important;
+          }
         }
       `}</style>
     </div>
   );
 }
-
-// "use client";
-
-// import { useRouter } from "next/navigation";
-// import { useState, useEffect, useCallback } from "react";
-// import {
-//   Calendar,
-//   Clock,
-//   User,
-//   Scissors,
-//   X,
-//   ArrowLeft,
-//   MapPin,
-//   AlertCircle,
-//   Loader,
-//   Star,
-// } from "lucide-react";
-// import { Button } from "@/components/ui/button";
-// import axios from "axios";
-// import { io } from "socket.io-client";
-
-// axios.defaults.baseURL = "http://localhost:5000";
-
-// let socket;
-
-// export default function MyBookingsPage() {
-//   const router = useRouter();
-//   const [bookings, setBookings] = useState([]);
-//   const [loading, setLoading] = useState(true);
-//   const [error, setError] = useState("");
-//   const [selectedBooking, setSelectedBooking] = useState(null);
-//   const [showDetails, setShowDetails] = useState(false);
-//   const [actionLoading, setActionLoading] = useState(false);
-
-//   // Modal state
-//   const [showCancelModal, setShowCancelModal] = useState(false);
-//   const [showRescheduleModal, setShowRescheduleModal] = useState(false);
-//   const [showReviewModal, setShowReviewModal] = useState(false);
-
-//   // Cancel modal state
-//   const [cancelReason, setCancelReason] = useState("");
-//   const [cancelError, setCancelError] = useState("");
-
-//   // Reschedule modal state
-//   const [rescheduleDate, setRescheduleDate] = useState("");
-//   const [rescheduleStart, setRescheduleStart] = useState("");
-//   const [rescheduleEnd, setRescheduleEnd] = useState("");
-//   const [rescheduleReason, setRescheduleReason] = useState("");
-//   const [rescheduleError, setRescheduleError] = useState("");
-
-//   // Review modal state
-//   const [reviewRating, setReviewRating] = useState(5);
-//   const [reviewText, setReviewText] = useState("");
-//   const [reviewError, setReviewError] = useState("");
-
-//   // Simple toast
-//   const [toast, setToast] = useState(null);
-
-//   const showToast = (message, type = "success") => {
-//     setToast({ message, type });
-//     setTimeout(() => setToast(null), 3000);
-//   };
-
-//   // Fetch bookings
-//   useEffect(() => {
-//     const fetchBookings = async () => {
-//       setLoading(true);
-//       setError("");
-//       try {
-//         const token = localStorage.getItem("token");
-//         const userId = localStorage.getItem("userId");
-
-//         if (!token || !userId) {
-//           router.push("/auth/login");
-//           return;
-//         }
-
-//         const response = await axios.get("/api/bookings/user", {
-//           headers: {
-//             Authorization: `Bearer ${token}`,
-//           },
-//           withCredentials: true,
-//         });
-
-//         const { success, data } = response.data;
-
-//         if (!success) {
-//           setError("Failed to load bookings");
-//           setLoading(false);
-//           return;
-//         }
-
-//         const bookingLength = data.length;
-//         localStorage.setItem("userBookings", bookingLength.toString());
-
-//         const transformedBookings = data.map((booking) => ({
-//           id: booking._id,
-//           shopName: booking.shopId?.shopName || "Unknown Shop",
-//           shopLocation:
-//             booking.shopId?.location?.address || "Unknown Location",
-//           date: new Date(booking.bookingDate).toLocaleDateString("en-GB"),
-//           time: booking.bookingTime,
-//           service: booking.serviceName,
-//           price: `₹${booking.finalAmount || booking.amount}`,
-//           status: booking.status,
-//           paymentStatus: booking.paymentStatus,
-//           rating: booking.rating,
-//           review: booking.review,
-//           isReviewed: booking.isReviewed,
-//           createdAt: booking.createdAt,
-//           bookingData: booking,
-//         }));
-
-//         setBookings(transformedBookings);
-
-//         // Socket connect + join user room
-//         if (!socket) {
-//           socket = io("http://localhost:5000", {
-//             transports: ["websocket"],
-//           });
-
-//           socket.on("connect", () => {
-//             // join room by userId
-//             socket.emit("join", { userId });
-//           });
-
-//           // Real-time listeners
-//           socket.on("bookingCancelled", (payload) => {
-//             const { bookingId, message } = payload;
-//             setBookings((prev) =>
-//               prev.map((b) =>
-//                 b.id === bookingId ? { ...b, status: "cancelled" } : b
-//               )
-//             );
-//             showToast(message || "Booking cancelled", "info");
-//           });
-
-//           socket.on("bookingRescheduled", (payload) => {
-//             const { bookingId, newDate, newTime, message } = payload;
-//             setBookings((prev) =>
-//               prev.map((b) =>
-//                 b.id === bookingId
-//                   ? {
-//                       ...b,
-//                       date: new Date(newDate).toLocaleDateString("en-GB"),
-//                       time: newTime,
-//                     }
-//                   : b
-//               )
-//             );
-//             showToast(message || "Booking rescheduled", "info");
-//           });
-
-//           socket.on("bookingUpdate", (payload) => {
-//             const { bookingId, status, message } = payload;
-//             setBookings((prev) =>
-//               prev.map((b) =>
-//                 b.id === bookingId ? { ...b, status: status || b.status } : b
-//               )
-//             );
-//             if (message) showToast(message, "info");
-//           });
-
-//           socket.on("reviewAdded", (payload) => {
-//             const { bookingId, rating, review, message } = payload;
-//             setBookings((prev) =>
-//               prev.map((b) =>
-//                 b.id === bookingId
-//                   ? { ...b, isReviewed: true, rating, review }
-//                   : b
-//               )
-//             );
-//             showToast(message || "Review added", "info");
-//           });
-//         }
-//       } catch (err) {
-//         if (err.response?.status === 401) {
-//           router.push("/auth/login");
-//         } else {
-//           setError("Unable to load bookings. Please try again.");
-//           console.error("Fetch bookings error:", err);
-//         }
-//       } finally {
-//         setLoading(false);
-//       }
-//     };
-//     fetchBookings();
-
-//     return () => {
-//       if (socket) {
-//         socket.disconnect();
-//         socket = undefined;
-//       }
-//     };
-//   }, [router]);
-
-//   const handleViewDetails = (booking) => {
-//     setSelectedBooking(booking.bookingData);
-//     setShowDetails(true);
-//   };
-
-//   const handleCloseDetails = () => {
-//     setShowDetails(false);
-//     setSelectedBooking(null);
-//   };
-
-//   // ===== Cancel Booking Modal Handlers =====
-//   const openCancelModal = (booking) => {
-//     setSelectedBooking(booking.bookingData || booking);
-//     setCancelReason("");
-//     setCancelError("");
-//     setShowCancelModal(true);
-//   };
-
-//   const closeCancelModal = () => {
-//     if (actionLoading) return;
-//     setShowCancelModal(false);
-//     setCancelReason("");
-//     setCancelError("");
-//   };
-
-//   const submitCancel = async () => {
-//     if (!cancelReason.trim()) {
-//       setCancelError("Cancellation reason is required");
-//       return;
-//     }
-//     setCancelError("");
-//     setActionLoading(true);
-//     try {
-//       const token = localStorage.getItem("token");
-//       const response = await axios.put(
-//         `/api/bookings/${selectedBooking._id || selectedBooking.id}/cancel`,
-//         { cancellationReason: cancelReason },
-//         {
-//           headers: {
-//             Authorization: `Bearer ${token}`,
-//           },
-//         }
-//       );
-
-//       if (response.data.success) {
-//         const bookingId = selectedBooking._id || selectedBooking.id;
-//         setBookings((prev) =>
-//           prev.map((b) =>
-//             b.id === bookingId ? { ...b, status: "cancelled" } : b
-//           )
-//         );
-//         showToast("Booking cancelled successfully", "success");
-//         closeCancelModal();
-//         setShowDetails(false);
-//       } else {
-//         setCancelError(response.data.message || "Failed to cancel booking");
-//       }
-//     } catch (err) {
-//       console.error("Cancel error:", err);
-//       setCancelError("Failed to cancel booking");
-//     } finally {
-//       setActionLoading(false);
-//     }
-//   };
-
-//   // ===== Reschedule Booking Modal Handlers =====
-//   const openRescheduleModal = (booking) => {
-//     setSelectedBooking(booking.bookingData || booking);
-//     setRescheduleDate("");
-//     setRescheduleStart("");
-//     setRescheduleEnd("");
-//     setRescheduleReason("");
-//     setRescheduleError("");
-//     setShowRescheduleModal(true);
-//   };
-
-//   const closeRescheduleModal = () => {
-//     if (actionLoading) return;
-//     setShowRescheduleModal(false);
-//     setRescheduleDate("");
-//     setRescheduleStart("");
-//     setRescheduleEnd("");
-//     setRescheduleReason("");
-//     setRescheduleError("");
-//   };
-
-//   const submitReschedule = async () => {
-//     if (!rescheduleDate) {
-//       setRescheduleError("Please select a date");
-//       return;
-//     }
-//     if (!rescheduleStart || !rescheduleEnd) {
-//       setRescheduleError("Please select both start and end time");
-//       return;
-//     }
-
-//     setRescheduleError("");
-//     setActionLoading(true);
-//     try {
-//       const token = localStorage.getItem("token");
-
-//       const response = await axios.put(
-//         `/api/bookings/${selectedBooking._id || selectedBooking.id}/reschedule`,
-//         {
-//           newDate: rescheduleDate,
-//           newTime: {
-//             startTime: rescheduleStart,
-//             endTime: rescheduleEnd,
-//           },
-//           reason: rescheduleReason,
-//         },
-//         {
-//           headers: {
-//             Authorization: `Bearer ${token}`,
-//           },
-//         }
-//       );
-
-//       if (response.data.success) {
-//         const updated = response.data.data;
-//         const bookingId = updated._id;
-
-//         setBookings((prev) =>
-//           prev.map((b) =>
-//             b.id === bookingId
-//               ? {
-//                   ...b,
-//                   date: new Date(updated.bookingDate).toLocaleDateString(
-//                     "en-GB"
-//                   ),
-//                   time: updated.bookingTime,
-//                 }
-//               : b
-//           )
-//         );
-
-//         showToast("Booking rescheduled successfully", "success");
-//         closeRescheduleModal();
-//         setShowDetails(false);
-//       } else {
-//         setRescheduleError(
-//           response.data.message || "Failed to reschedule booking"
-//         );
-//       }
-//     } catch (err) {
-//       console.error("Reschedule error:", err);
-//       setRescheduleError("Failed to reschedule booking");
-//     } finally {
-//       setActionLoading(false);
-//     }
-//   };
-
-//   // ===== Review Modal Handlers =====
-//   const openReviewModal = (booking) => {
-//     setSelectedBooking(booking.bookingData || booking);
-//     setReviewRating(5);
-//     setReviewText("");
-//     setReviewError("");
-//     setShowReviewModal(true);
-//   };
-
-//   const closeReviewModal = () => {
-//     if (actionLoading) return;
-//     setShowReviewModal(false);
-//     setReviewRating(5);
-//     setReviewText("");
-//     setReviewError("");
-//   };
-
-//   const submitReview = async () => {
-//     if (!reviewRating || reviewRating < 1 || reviewRating > 5) {
-//       setReviewError("Rating must be between 1 and 5");
-//       return;
-//     }
-//     if (!reviewText.trim()) {
-//       setReviewError("Please write a short review");
-//       return;
-//     }
-
-//     setReviewError("");
-//     setActionLoading(true);
-//     try {
-//       const token = localStorage.getItem("token");
-//       const response = await axios.put(
-//         `/api/bookings/${selectedBooking._id || selectedBooking.id}/review`,
-//         {
-//           rating: reviewRating,
-//           review: reviewText,
-//         },
-//         {
-//           headers: {
-//             Authorization: `Bearer ${token}`,
-//           },
-//         }
-//       );
-
-//       if (response.data.success) {
-//         const bookingId = selectedBooking._id || selectedBooking.id;
-//         setBookings((prev) =>
-//           prev.map((b) =>
-//             b.id === bookingId
-//               ? {
-//                   ...b,
-//                   isReviewed: true,
-//                   rating: reviewRating,
-//                   review: reviewText,
-//                 }
-//               : b
-//           )
-//         );
-
-//         showToast("Review added successfully", "success");
-//         closeReviewModal();
-//         setShowDetails(false);
-//       } else {
-//         setReviewError(response.data.message || "Failed to add review");
-//       }
-//     } catch (err) {
-//       console.error("Review error:", err);
-//       setReviewError("Failed to add review");
-//     } finally {
-//       setActionLoading(false);
-//     }
-//   };
-
-//   const getStatusColor = (status) => {
-//     switch (status) {
-//       case "confirmed":
-//         return "bg-green-500/20 text-green-400 border border-green-500/50";
-//       case "completed":
-//         return "bg-blue-500/20 text-blue-400 border border-blue-500/50";
-//       case "cancelled":
-//         return "bg-red-500/20 text-red-400 border border-red-500/50";
-//       case "pending":
-//         return "bg-yellow-500/20 text-yellow-400 border border-yellow-500/50";
-//       default:
-//         return "bg-gray-500/20 text-gray-400 border border-gray-500/50";
-//     }
-//   };
-
-//   const handleKeyDown = useCallback(
-//     (e) => {
-//       if (e.key === "Escape") {
-//         if (showCancelModal) closeCancelModal();
-//         if (showRescheduleModal) closeRescheduleModal();
-//         if (showReviewModal) closeReviewModal();
-//         if (showDetails) handleCloseDetails();
-//       }
-//     },
-//     [
-//       showCancelModal,
-//       showRescheduleModal,
-//       showReviewModal,
-//       showDetails,
-//       closeCancelModal,
-//       closeRescheduleModal,
-//       closeReviewModal,
-//     ]
-//   );
-
-//   useEffect(() => {
-//     if (
-//       showCancelModal ||
-//       showRescheduleModal ||
-//       showReviewModal ||
-//       showDetails
-//     ) {
-//       window.addEventListener("keydown", handleKeyDown);
-//     } else {
-//       window.removeEventListener("keydown", handleKeyDown);
-//     }
-
-//     return () => {
-//       window.removeEventListener("keydown", handleKeyDown);
-//     };
-//   }, [
-//     showCancelModal,
-//     showRescheduleModal,
-//     showReviewModal,
-//     showDetails,
-//     handleKeyDown,
-//   ]);
-
-//   if (loading) {
-//     return (
-//       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-950 to-black text-white flex items-center justify-center">
-//         <div className="flex flex-col items-center gap-4">
-//           <Loader className="w-8 h-8 animate-spin text-teal-400" />
-//           <p className="text-gray-400">Loading your bookings...</p>
-//         </div>
-//       </div>
-//     );
-//   }
-
-//   return (
-//     <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-950 to-black text-white py-12 px-4 sm:px-6 lg:px-8">
-//       {/* Toast */}
-//       {toast && (
-//         <div className="fixed top-4 right-4 z-50">
-//           <div
-//             className={`px-4 py-3 rounded-lg shadow-lg flex items-center gap-2 ${
-//               toast.type === "success"
-//                 ? "bg-emerald-500/90 text-white"
-//                 : toast.type === "info"
-//                 ? "bg-blue-500/90 text-white"
-//                 : "bg-red-500/90 text-white"
-//             }`}
-//           >
-//             <AlertCircle className="w-4 h-4" />
-//             <span className="text-sm">{toast.message}</span>
-//           </div>
-//         </div>
-//       )}
-
-//       <div className="w-full max-w-5xl mx-auto">
-//         {/* Header */}
-//         <div className="flex items-center justify-between mb-12">
-//           <div className="flex items-center space-x-4">
-//             <Button
-//               onClick={() => router.push("/")}
-//               variant="ghost"
-//               size="sm"
-//               className="text-gray-400 hover:text-teal-400 hover:bg-gray-800/50"
-//             >
-//               <ArrowLeft className="w-5 h-5" />
-//             </Button>
-//             <h1 className="text-4xl sm:text-5xl font-bold text-white">
-//               My Bookings
-//             </h1>
-//           </div>
-//         </div>
-
-//         {/* Error */}
-//         {error && (
-//           <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start gap-3">
-//             <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-//             <p className="text-red-300 text-sm">{error}</p>
-//           </div>
-//         )}
-
-//         {/* Empty */}
-//         {bookings.length === 0 ? (
-//           <div className="flex flex-col items-center justify-center py-20">
-//             <div className="w-16 h-16 bg-teal-500/10 rounded-full flex items-center justify-center mb-4">
-//               <Scissors className="w-8 h-8 text-teal-400" />
-//             </div>
-//             <p className="text-gray-400 text-lg">You have no bookings yet.</p>
-//             <Button
-//               onClick={() => router.push("/")}
-//               className="mt-4 bg-teal-500 hover:bg-teal-600"
-//             >
-//               Book an Appointment
-//             </Button>
-//           </div>
-//         ) : (
-//           <div className="space-y-6">
-//             {bookings.map((booking) => (
-//               <div
-//                 key={booking.id}
-//                 className="bg-gray-900/50 backdrop-blur-md border border-gray-800 hover:border-teal-500/50 rounded-2xl p-6 sm:p-8 transition-all duration-300 shadow-lg hover:shadow-xl"
-//               >
-//                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-6">
-//                   <div className="flex items-start sm:items-center gap-4 flex-1">
-//                     <div className="relative">
-//                       <div className="w-16 h-16 rounded-full bg-teal-500/20 flex items-center justify-center border-2 border-teal-400/30">
-//                         <Scissors className="w-8 h-8 text-teal-400" />
-//                       </div>
-//                     </div>
-
-//                     <div className="flex-1">
-//                       <h3 className="text-xl sm:text-2xl font-bold text-white mb-2">
-//                         {booking.service}
-//                       </h3>
-
-//                       <div className="space-y-2 text-sm text-gray-400">
-//                         <div className="flex items-center space-x-2">
-//                           <MapPin className="w-4 h-4 text-teal-400" />
-//                           <span>{booking.shopName}</span>
-//                         </div>
-//                         <div className="flex items-center space-x-2">
-//                           <User className="w-4 h-4 text-teal-400" />
-//                           <span>{booking.shopLocation}</span>
-//                         </div>
-//                         <div className="flex flex-wrap gap-4 mt-2">
-//                           <div className="flex items-center space-x-2">
-//                             <Calendar className="w-4 h-4 text-teal-400" />
-//                             <span>{booking.date}</span>
-//                           </div>
-//                           <div className="flex items-center space-x-2">
-//                             <Clock className="w-4 h-4 text-teal-400" />
-//                             <span>
-//                               {booking.time.startTime} -{" "}
-//                               {booking.time.endTime}
-//                             </span>
-//                           </div>
-//                         </div>
-//                       </div>
-//                     </div>
-//                   </div>
-
-//                   <div className="flex flex-col sm:flex-col-reverse items-start sm:items-end gap-3">
-//                     <div
-//                       className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold capitalize ${getStatusColor(
-//                         booking.status
-//                       )}`}
-//                     >
-//                       {booking.status}
-//                     </div>
-
-//                     <span className="text-lg sm:text-2xl font-bold text-teal-400">
-//                       {booking.price}
-//                     </span>
-
-//                     <div className="flex gap-2 w-full sm:w-auto">
-//                       <Button
-//                         onClick={() => handleViewDetails(booking)}
-//                         className="flex-1 sm:flex-none bg-teal-500/20 hover:bg-teal-500/30 text-teal-400 border border-teal-500/50 text-sm px-3 py-2 rounded-lg"
-//                       >
-//                         Details
-//                       </Button>
-
-//                       {(booking.status === "pending" ||
-//                         booking.status === "confirmed") && (
-//                         <Button
-//                           onClick={() => openRescheduleModal(booking)}
-//                           disabled={actionLoading}
-//                           className="flex-1 sm:flex-none bg-blue-500/20 hover:bg-blue-500/30 text-blue-400 border border-blue-500/50 text-sm px-3 py-2 rounded-lg disabled:opacity-50"
-//                         >
-//                           Reschedule
-//                         </Button>
-//                       )}
-
-//                       {booking.status === "pending" && (
-//                         <Button
-//                           onClick={() => openCancelModal(booking)}
-//                           disabled={actionLoading}
-//                           className="flex-1 sm:flex-none bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/50 text-sm px-3 py-2 rounded-lg disabled:opacity-50"
-//                         >
-//                           Cancel
-//                         </Button>
-//                       )}
-
-//                       {booking.status === "completed" &&
-//                         !booking.isReviewed && (
-//                           <Button
-//                             onClick={() => openReviewModal(booking)}
-//                             disabled={actionLoading}
-//                             className="flex-1 sm:flex-none bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/50 text-sm px-3 py-2 rounded-lg disabled:opacity-50"
-//                           >
-//                             Add Review
-//                           </Button>
-//                         )}
-//                     </div>
-//                   </div>
-//                 </div>
-//               </div>
-//             ))}
-//           </div>
-//         )}
-
-//         {/* Details Modal (existing) */}
-//         {showDetails && selectedBooking && (
-//           <div
-//             className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-40 px-4 py-6 animate-fadeIn"
-//             onClick={handleCloseDetails}
-//           >
-//             <div
-//               className="bg-gradient-to-br from-gray-900 via-gray-950 to-black border border-gray-800 rounded-2xl shadow-2xl p-10 max-w-3xl w-full relative"
-//               onClick={(e) => e.stopPropagation()}
-//             >
-//               <button
-//                 className="absolute top-4 right-4 p-2 bg-gray-800 hover:bg-gray-700 rounded-lg text-gray-400 hover:text-white transition"
-//                 onClick={handleCloseDetails}
-//               >
-//                 <X className="w-5 h-5" />
-//               </button>
-
-//               <h2 className="text-3xl font-bold text-white mb-2">
-//                 Booking Details
-//               </h2>
-//               <p className="text-gray-400 text-sm mb-6">
-//                 Confirmation #
-//                 {selectedBooking._id?.toString().slice(-8)}
-//               </p>
-
-//               <div className="w-16 h-1 bg-gradient-to-r from-teal-500 to-teal-600 rounded-full mb-8"></div>
-
-//               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-//                 <div className="space-y-5">
-//                   <div className="flex items-center gap-3">
-//                     <Scissors className="w-6 h-6 text-teal-400" />
-//                     <div>
-//                       <p className="text-gray-400 text-sm">Service</p>
-//                       <p className="text-white font-semibold">
-//                         {selectedBooking.serviceName}
-//                       </p>
-//                     </div>
-//                   </div>
-
-//                   <div className="flex items-center gap-3">
-//                     <MapPin className="w-6 h-6 text-teal-400" />
-//                     <div>
-//                       <p className="text-gray-400 text-sm">Shop</p>
-//                       <p className="text-white font-semibold">
-//                         {selectedBooking.shopId?.shopName}
-//                       </p>
-//                     </div>
-//                   </div>
-
-//                   <div className="flex items-center gap-3">
-//                     <MapPin className="w-6 h-6 text-teal-400" />
-//                     <div>
-//                       <p className="text-gray-400 text-sm">Location</p>
-//                       <p className="text-white font-semibold">
-//                         {selectedBooking.shopId?.location?.address}
-//                       </p>
-//                     </div>
-//                   </div>
-//                 </div>
-
-//                 <div className="space-y-5">
-//                   <div className="flex items-center gap-3">
-//                     <Calendar className="w-6 h-6 text-teal-400" />
-//                     <div>
-//                       <p className="text-gray-400 text-sm">Date</p>
-//                       <p className="text-white font-semibold">
-//                         {new Date(
-//                           selectedBooking.bookingDate
-//                         ).toLocaleDateString("en-GB")}
-//                       </p>
-//                     </div>
-//                   </div>
-
-//                   <div className="flex items-center gap-3">
-//                     <Clock className="w-6 h-6 text-teal-400" />
-//                     <div>
-//                       <p className="text-gray-400 text-sm">Time</p>
-//                       <p className="text-white font-semibold">
-//                         {selectedBooking.bookingTime.startTime} –{" "}
-//                         {selectedBooking.bookingTime.endTime}
-//                       </p>
-//                     </div>
-//                   </div>
-
-//                   <div className="border-t border-gray-800 pt-4">
-//                     <p className="text-gray-400 text-sm">Total Amount</p>
-//                     <p className="text-3xl font-bold text-teal-400">
-//                       ₹
-//                       {selectedBooking.finalAmount ||
-//                         selectedBooking.amount}
-//                     </p>
-//                   </div>
-//                 </div>
-//               </div>
-
-//               <div
-//                 className={`mt-8 p-4 rounded-lg flex items-start gap-3 ${
-//                   selectedBooking.status === "confirmed"
-//                     ? "bg-green-500/10 border border-green-500/30"
-//                     : selectedBooking.status === "completed"
-//                     ? "bg-blue-500/10 border border-blue-500/30"
-//                     : selectedBooking.status === "cancelled"
-//                     ? "bg-red-500/10 border border-red-500/30"
-//                     : "bg-yellow-500/10 border border-yellow-500/30"
-//                 }`}
-//               >
-//                 <AlertCircle
-//                   className={`w-6 h-6 flex-shrink-0 ${
-//                     selectedBooking.status === "confirmed"
-//                       ? "text-green-400"
-//                       : selectedBooking.status === "completed"
-//                       ? "text-blue-400"
-//                       : selectedBooking.status === "cancelled"
-//                       ? "text-red-400"
-//                       : "text-yellow-400"
-//                   }`}
-//                 />
-//                 <p className="text-sm text-gray-300">
-//                   {selectedBooking.status === "confirmed" &&
-//                     "Your booking is confirmed! Please arrive 5 minutes early."}
-//                   {selectedBooking.status === "completed" &&
-//                     "Thank you for using our service!"}
-//                   {selectedBooking.status === "cancelled" &&
-//                     "This booking has been cancelled."}
-//                   {selectedBooking.status === "pending" &&
-//                     "Your booking is pending confirmation."}
-//                 </p>
-//               </div>
-
-//               <div className="flex flex-wrap md:flex-nowrap gap-3 mt-6">
-//                 {selectedBooking.status === "completed" &&
-//                   !selectedBooking.isReviewed && (
-//                     <Button
-//                       onClick={() => openReviewModal(selectedBooking)}
-//                       className="flex-1 bg-purple-500 hover:bg-purple-600 text-white"
-//                     >
-//                       Add Review
-//                     </Button>
-//                   )}
-
-//                 {(selectedBooking.status === "pending" ||
-//                   selectedBooking.status === "confirmed") && (
-//                   <Button
-//                     onClick={() => openRescheduleModal(selectedBooking)}
-//                     className="flex-1 bg-blue-500 hover:bg-blue-600 text-white"
-//                   >
-//                     Reschedule
-//                   </Button>
-//                 )}
-
-//                 {selectedBooking.status === "pending" && (
-//                   <Button
-//                     onClick={() => openCancelModal(selectedBooking)}
-//                     className="flex-1 bg-red-500/20 hover:bg-red-500/30 text-red-400 border border-red-500/50"
-//                   >
-//                     Cancel
-//                   </Button>
-//                 )}
-
-//                 <Button
-//                   onClick={handleCloseDetails}
-//                   variant="outline"
-//                   className="flex-1 bg-gray-800/50 hover:bg-gray-700"
-//                 >
-//                   Close
-//                 </Button>
-//               </div>
-//             </div>
-//           </div>
-//         )}
-
-//         {/* Cancel Modal */}
-//         {showCancelModal && selectedBooking && (
-//           <div
-//             className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 px-4"
-//             onClick={closeCancelModal}
-//           >
-//             <div
-//               className="bg-gray-900 border border-gray-800 rounded-2xl shadow-xl w-full max-w-lg p-6 animate-fadeIn"
-//               onClick={(e) => e.stopPropagation()}
-//             >
-//               <div className="flex items-center justify-between mb-4">
-//                 <h2 className="text-xl font-semibold text-white">
-//                   Cancel Booking
-//                 </h2>
-//                 <button
-//                   className="text-gray-400 hover:text-white"
-//                   onClick={closeCancelModal}
-//                 >
-//                   <X className="w-5 h-5" />
-//                 </button>
-//               </div>
-
-//               <p className="text-sm text-gray-400 mb-4">
-//                 Please provide a reason for cancelling this booking.
-//               </p>
-
-//               <label className="block text-sm text-gray-300 mb-1">
-//                 Cancellation Reason <span className="text-red-400">*</span>
-//               </label>
-//               <textarea
-//                 value={cancelReason}
-//                 onChange={(e) => setCancelReason(e.target.value)}
-//                 rows={4}
-//                 className="w-full bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-100 px-3 py-2 focus:outline-none focus:border-red-500"
-//                 placeholder="E.g., Not available at this time..."
-//               />
-
-//               {cancelError && (
-//                 <p className="text-xs text-red-400 mt-2">{cancelError}</p>
-//               )}
-
-//               <div className="flex justify-end gap-3 mt-6">
-//                 <Button
-//                   type="button"
-//                   variant="outline"
-//                   onClick={closeCancelModal}
-//                   className="bg-gray-800/60 hover:bg-gray-700 text-gray-200"
-//                   disabled={actionLoading}
-//                 >
-//                   Close
-//                 </Button>
-//                 <Button
-//                   type="button"
-//                   onClick={submitCancel}
-//                   disabled={actionLoading}
-//                   className="bg-red-500 hover:bg-red-600 text-white disabled:opacity-60"
-//                 >
-//                   {actionLoading ? (
-//                     <span className="flex items-center gap-2">
-//                       <Loader className="w-4 h-4 animate-spin" />
-//                       Cancelling...
-//                     </span>
-//                   ) : (
-//                     "Confirm Cancel"
-//                   )}
-//                 </Button>
-//               </div>
-//             </div>
-//           </div>
-//         )}
-
-//         {/* Reschedule Modal */}
-//         {showRescheduleModal && selectedBooking && (
-//           <div
-//             className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 px-4"
-//             onClick={closeRescheduleModal}
-//           >
-//             <div
-//               className="bg-gray-900 border border-gray-800 rounded-2xl shadow-xl w-full max-w-xl p-6 animate-fadeIn"
-//               onClick={(e) => e.stopPropagation()}
-//             >
-//               <div className="flex items-center justify-between mb-4">
-//                 <h2 className="text-xl font-semibold text-white">
-//                   Reschedule Booking
-//                 </h2>
-//                 <button
-//                   className="text-gray-400 hover:text-white"
-//                   onClick={closeRescheduleModal}
-//                 >
-//                   <X className="w-5 h-5" />
-//                 </button>
-//               </div>
-
-//               <div className="space-y-4">
-//                 <div>
-//                   <label className="block text-sm text-gray-300 mb-1">
-//                     New Date <span className="text-red-400">*</span>
-//                   </label>
-//                   <input
-//                     type="date"
-//                     value={rescheduleDate}
-//                     onChange={(e) => setRescheduleDate(e.target.value)}
-//                     className="w-full bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-100 px-3 py-2 focus:outline-none focus:border-blue-500"
-//                   />
-//                 </div>
-
-//                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-//                   <div>
-//                     <label className="block text-sm text-gray-300 mb-1">
-//                       Start Time <span className="text-red-400">*</span>
-//                     </label>
-//                     <input
-//                       type="time"
-//                       value={rescheduleStart}
-//                       onChange={(e) => setRescheduleStart(e.target.value)}
-//                       className="w-full bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-100 px-3 py-2 focus:outline-none focus:border-blue-500"
-//                     />
-//                   </div>
-//                   <div>
-//                     <label className="block text-sm text-gray-300 mb-1">
-//                       End Time <span className="text-red-400">*</span>
-//                     </label>
-//                     <input
-//                       type="time"
-//                       value={rescheduleEnd}
-//                       onChange={(e) => setRescheduleEnd(e.target.value)}
-//                       className="w-full bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-100 px-3 py-2 focus:outline-none focus:border-blue-500"
-//                     />
-//                   </div>
-//                 </div>
-
-//                 <div>
-//                   <label className="block text-sm text-gray-300 mb-1">
-//                     Reason (optional)
-//                   </label>
-//                   <textarea
-//                     value={rescheduleReason}
-//                     onChange={(e) => setRescheduleReason(e.target.value)}
-//                     rows={3}
-//                     className="w-full bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-100 px-3 py-2 focus:outline-none focus:border-blue-500"
-//                     placeholder="E.g., Schedule conflict..."
-//                   />
-//                 </div>
-
-//                 {rescheduleError && (
-//                   <p className="text-xs text-red-400">{rescheduleError}</p>
-//                 )}
-//               </div>
-
-//               <div className="flex justify-end gap-3 mt-6">
-//                 <Button
-//                   type="button"
-//                   variant="outline"
-//                   onClick={closeRescheduleModal}
-//                   className="bg-gray-800/60 hover:bg-gray-700 text-gray-200"
-//                   disabled={actionLoading}
-//                 >
-//                   Close
-//                 </Button>
-//                 <Button
-//                   type="button"
-//                   onClick={submitReschedule}
-//                   disabled={actionLoading}
-//                   className="bg-blue-500 hover:bg-blue-600 text-white disabled:opacity-60"
-//                 >
-//                   {actionLoading ? (
-//                     <span className="flex items-center gap-2">
-//                       <Loader className="w-4 h-4 animate-spin" />
-//                       Rescheduling...
-//                     </span>
-//                   ) : (
-//                     "Confirm Reschedule"
-//                   )}
-//                 </Button>
-//               </div>
-//             </div>
-//           </div>
-//         )}
-
-//         {/* Review Modal */}
-//         {showReviewModal && selectedBooking && (
-//           <div
-//             className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 px-4"
-//             onClick={closeReviewModal}
-//           >
-//             <div
-//               className="bg-gray-900 border border-gray-800 rounded-2xl shadow-xl w-full max-w-lg p-6 animate-fadeIn"
-//               onClick={(e) => e.stopPropagation()}
-//             >
-//               <div className="flex items-center justify-between mb-4">
-//                 <h2 className="text-xl font-semibold text-white">
-//                   Add Review
-//                 </h2>
-//                 <button
-//                   className="text-gray-400 hover:text-white"
-//                   onClick={closeReviewModal}
-//                 >
-//                   <X className="w-5 h-5" />
-//                 </button>
-//               </div>
-
-//               <div className="space-y-4">
-//                 <div>
-//                   <p className="text-sm text-gray-300 mb-1">Rating</p>
-//                   <div className="flex items-center gap-1">
-//                     {[1, 2, 3, 4, 5].map((star) => (
-//                       <button
-//                         key={star}
-//                         type="button"
-//                         onClick={() => setReviewRating(star)}
-//                         className="p-1"
-//                       >
-//                         <Star
-//                           className={`w-6 h-6 ${
-//                             star <= reviewRating
-//                               ? "text-yellow-400 fill-yellow-400"
-//                               : "text-gray-600"
-//                           }`}
-//                         />
-//                       </button>
-//                     ))}
-//                   </div>
-//                 </div>
-
-//                 <div>
-//                   <label className="block text-sm text-gray-300 mb-1">
-//                     Write your review{" "}
-//                     <span className="text-red-400">*</span>
-//                   </label>
-//                   <textarea
-//                     value={reviewText}
-//                     onChange={(e) => setReviewText(e.target.value)}
-//                     rows={4}
-//                     className="w-full bg-gray-800 border border-gray-700 rounded-lg text-sm text-gray-100 px-3 py-2 focus:outline-none focus:border-purple-500"
-//                     placeholder="Share your experience..."
-//                   />
-//                 </div>
-
-//                 {reviewError && (
-//                   <p className="text-xs text-red-400">{reviewError}</p>
-//                 )}
-//               </div>
-
-//               <div className="flex justify-end gap-3 mt-6">
-//                 <Button
-//                   type="button"
-//                   variant="outline"
-//                   onClick={closeReviewModal}
-//                   className="bg-gray-800/60 hover:bg-gray-700 text-gray-200"
-//                   disabled={actionLoading}
-//                 >
-//                   Cancel
-//                 </Button>
-//                 <Button
-//                   type="button"
-//                   onClick={submitReview}
-//                   disabled={actionLoading}
-//                   className="bg-purple-500 hover:bg-purple-600 text-white disabled:opacity-60"
-//                 >
-//                   {actionLoading ? (
-//                     <span className="flex items-center gap-2">
-//                       <Loader className="w-4 h-4 animate-spin" />
-//                       Submitting...
-//                     </span>
-//                   ) : (
-//                     "Submit Review"
-//                   )}
-//                 </Button>
-//               </div>
-//             </div>
-//           </div>
-//         )}
-//       </div>
-
-//       <style jsx>{`
-//         @keyframes fadeIn {
-//           0% {
-//             opacity: 0;
-//             transform: scale(0.95);
-//           }
-//           100% {
-//             opacity: 1;
-//             transform: scale(1);
-//           }
-//         }
-
-//         .animate-fadeIn {
-//           animation: fadeIn 0.2s ease-out forwards;
-//         }
-//       `}</style>
-//     </div>
-//   );
-// }

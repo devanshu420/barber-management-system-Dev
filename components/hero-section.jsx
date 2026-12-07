@@ -1,887 +1,678 @@
+
 "use client";
 
-import React, { useEffect, useState, forwardRef } from "react";
-import { motion } from "framer-motion";
+import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import io from "socket.io-client";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
   Scissors,
-  Clock,
-  Star,
   CalendarClock,
+  Star,
+  Clock,
   Gift,
   Smartphone,
   ArrowRight,
+  X,
 } from "lucide-react";
-import Link from "next/link";
-// import io from "socket.io-client";
-import { useRouter } from "next/navigation";
 
-// ========== BUTTON COMPONENT ==========
-const Button = forwardRef(
-  (
-    {
-      className = "",
-      variant = "default",
-      size = "default",
-      children,
-      ...props
-    },
-    ref,
-  ) => {
-    const base =
-      "inline-flex items-center justify-center font-semibold transition-all rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer";
+gsap.registerPlugin(ScrollTrigger);
 
-    const variants = {
-      default:
-        "bg-gradient-to-r from-cyan-500 to-teal-500 text-black hover:from-cyan-600 hover:to-teal-600 shadow-lg hover:shadow-cyan-500/60 transform hover:scale-105 hover:shadow-2xl",
-      outline:
-        "border-2 border-cyan-400 text-cyan-300 hover:bg-cyan-500/10 transition",
-      ghost: "hover:bg-white/10 text-white",
-    };
-
-    const sizes = {
-      sm: "h-9 px-4 text-sm",
-      default: "h-10 px-5 text-base",
-      lg: "h-13 px-8 text-lg py-3",
-      icon: "h-10 w-10",
-    };
-
-    return (
-      <button
-        ref={ref}
-        className={`${base} ${variants[variant]} ${sizes[size]} ${className}`}
-        {...props}
-      >
-        {children}
-      </button>
-    );
+const features = [
+  {
+    icon: Scissors,
+    title: "Expert Barbers",
+    description: "Professionally trained barbers for every style.",
   },
-);
-Button.displayName = "Button";
+  {
+    icon: CalendarClock,
+    title: "Instant Booking",
+    description: "Book your seat anytime, no waiting hassle.",
+  },
+  {
+    icon: Star,
+    title: "Top Rated",
+    description: "4.9 stars with 1000+ happy clients.",
+  },
+  {
+    icon: Clock,
+    title: "Quick Service",
+    description: "Get styled in just 15 minutes average.",
+  },
+  {
+    icon: Gift,
+    title: "Loyalty Rewards",
+    description: "Earn points and redeem exciting offers.",
+  },
+  {
+    icon: Smartphone,
+    title: "Smart Reminders",
+    description: "Never miss your appointment again.",
+  },
+];
 
-// ========== HERO (VIDEO BACKGROUND, NO SLIDER) ==========
-function HeroSlider() {
-  const [notifications, setNotifications] = useState([]);
-  const [showNotifications, setShowNotifications] = useState(false);
+const HERO_VIDEO_URL =
+  "https://ik.imagekit.io/asdf5690/barber-book/Intro%20Video/Fire_Barber_Shop_Promo_-_ATLMDERON_1080P.mp4";
+
+// --------------------------------------------------
+// BUTTON COMPONENT
+// --------------------------------------------------
+
+const Button = ({
+  children,
+  variant = "primary",
+  size = "default",
+  className = "",
+  ...props
+}) => {
+  const base =
+    "group inline-flex items-center justify-center gap-3 border text-sm font-semibold uppercase tracking-[0.08em] transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67DCE5] focus-visible:ring-offset-2 focus-visible:ring-offset-[#08090A] disabled:pointer-events-none disabled:opacity-50";
+
+  const variants = {
+    primary:
+      "border-[#67DCE5] bg-[#67DCE5] text-[#04191B] hover:border-[#8FE7EE] hover:bg-[#8FE7EE]",
+    outline:
+      "border-white/20 bg-transparent text-[#F5F5F0] hover:border-[#67DCE5]/60 hover:bg-[#67DCE5]/5 hover:text-white",
+  };
+
+  const sizes = {
+    default: "px-6 py-3",
+    large: "px-8 py-4",
+  };
+
+  return (
+    <button
+      className={`${base} ${variants[variant]} ${sizes[size] || sizes.default} ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+};
+
+// --------------------------------------------------
+// HOME COMPONENT
+// --------------------------------------------------
+
+const Home = () => {
   const router = useRouter();
 
-  // REDIRECT BARBER TO DASHBOARD IF THEY ACCESS USER SITE
+  const pageRef = useRef(null);
+  const heroRef = useRef(null);
+  const featuresRef = useRef(null);
+  const [notifications, setNotifications] = useState([]);
+  const [activeNotification, setActiveNotification] = useState(null);
+
+  // --------------------------------------------------
+  // BARBER REDIRECT
+  // --------------------------------------------------
+
   useEffect(() => {
-    const role = localStorage.getItem("userRole");
+    if (typeof window === "undefined") return;
+
+    const role = window.localStorage.getItem("userRole");
+
     if (role === "barber") {
-      router.replace("https://barber-book-dev.vercel.app/barber-shop");
+      router.replace(
+        "https://barber-book-dev.vercel.app/barber-shop"
+      );
     }
   }, [router]);
 
-  // ========= SOCKET.IO FOR USER NOTIFICATIONS ==========
-  // useEffect(() => {
-  //   const userId = localStorage.getItem("userId");
-  //   if (!userId) return; // user not logged in → no notifications
-
-  //   const socket = io(`${process.env.NEXT_PUBLIC_API_URL}`);
-
-  //   socket.emit("joinUserRoom", userId);
-
-  //   socket.on("bookingUpdate", (data) => {
-  //     alert(data.message); // temporary popup
-  //     console.log("New user notification:", data);
-  //     setNotifications((prev) => [...prev, data]);
-  //   });
-
-  //   return () => socket.disconnect();
-  // }, []);
-
-  return (
-    // full-screen hero; keep same outer classes except slider-specific ones
-    <div className="relative w-full h-screen overflow-hidden shadow-2xl">
-      {/* Background video (replaces image slider) */}
-      <div className="absolute inset-0 w-full h-full">
-        <video
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          className="w-full h-full object-cover"
-        >
-          <source
-            src="https://ik.imagekit.io/asdf5690/barber-book/Intro%20Video/Fire_Barber_Shop_Promo_-_ATLMDERON_1080P.mp4"
-            type="video/mp4"
-          />
-        </video>
-      </div>
-
-      {/* Gradient Overlay (same as before, just converted to Tailwind gradient) */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/60" />
-
-      {/* Hero content (UNCHANGED text + animations) */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 z-20">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 1 }}
-        >
-          <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-8xl font-bold leading-tight tracking-tight text-white drop-shadow-2xl mb-4">
-            Elevate Your{" "}
-            <span className="bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-teal-300 to-cyan-400 animate-pulse">
-              Barber Business
-            </span>
-          </h1>
-        </motion.div>
-
-        <motion.p
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.5, duration: 1 }}
-          className="text-base sm:text-lg md:text-xl lg:text-2xl text-gray-200 drop-shadow-lg max-w-2xl mb-6 sm:mb-8"
-        >
-          A modern Barber Management System designed to streamline bookings,
-          manage staff, track inventory, and enhance your customer experience —
-          all in one smart platform.
-        </motion.p>
-
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.7, duration: 0.8 }}
-          className="flex flex-col sm:flex-row gap-4"
-        >
-          <Link href="/booking">
-            <Button size="lg" className="shadow-2xl">
-              Get Started <ArrowRight className="ml-2" />
-            </Button>
-          </Link>
-          <Button size="lg" variant="outline">
-            Learn More
-          </Button>
-        </motion.div>
-      </div>
-    </div>
-  );
-}
-
-// ========== FEATURE CARD COMPONENT ==========
-function FeatureCard({ Icon, title, description, delay }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 40 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, delay }}
-      viewport={{ once: true }}
-      whileHover={{
-        scale: 1.08,
-        boxShadow: "0 0 30px rgba(34,211,238,0.5)",
-      }}
-      className="group relative bg-linear-to-br from-gray-900/80 to-gray-800/60 backdrop-blur-xl border border-cyan-400/20 rounded-2xl p-8 overflow-hidden transition-all cursor-default"
-    >
-      {/* Gradient Background on Hover */}
-      <div className="absolute inset-0 bg-linear-to-br from-cyan-500/10 to-teal-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-
-      {/* Icon */}
-      <motion.div
-        whileHover={{ rotate: 360, scale: 1.15 }}
-        transition={{ duration: 0.6 }}
-        className="mb-5 w-16 h-16 bg-linear-to-br from-cyan-400 to-teal-400 rounded-xl flex items-center justify-center shadow-lg group-hover:shadow-cyan-500/50"
-      >
-        <Icon className="w-8 h-8 text-white" strokeWidth={1.5} />
-      </motion.div>
-
-      {/* Title & Description */}
-      <h3 className="text-2xl font-bold text-white mb-2 group-hover:text-cyan-300 transition-colors">
-        {title}
-      </h3>
-      <p className="text-gray-400 leading-relaxed">{description}</p>
-
-      {/* Bottom Accent Line */}
-      <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-cyan-400 to-teal-400 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left" />
-    </motion.div>
-  );
-}
-
-// ========== SHIMMER PLACEHOLDER ==========
-const ShimmerPlaceholder = () => (
-  <div className="relative h-60 bg-linear-to-br from-gray-800 to-gray-900 rounded-2xl border border-gray-700/50 overflow-hidden">
-    <div className="absolute inset-0 shimmer-effect" />
-  </div>
-);
-
-// ========== MAIN HOME PAGE ==========
-export default function Home() {
-  const [loading, setLoading] = useState(true);
-  const [features, setFeatures] = useState([]);
+  // --------------------------------------------------
+  // SOCKET.IO BOOKING NOTIFICATIONS
+  // --------------------------------------------------
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setFeatures([
-        {
-          icon: Scissors,
-          title: "Expert Barbers",
-          description: "Professionally trained barbers for every style.",
-        },
-        {
-          icon: CalendarClock,
-          title: "Instant Booking",
-          description: "Book your seat anytime, no waiting hassle.",
-        },
-        {
-          icon: Star,
-          title: "Top Rated",
-          description: "4.9 stars with 1000+ happy clients.",
-        },
-        {
-          icon: Clock,
-          title: "Quick Service",
-          description: "Get styled in just 15 minutes average.",
-        },
-        {
-          icon: Gift,
-          title: "Loyalty Rewards",
-          description: "Earn points and redeem exciting offers.",
-        },
-        {
-          icon: Smartphone,
-          title: "Smart Reminders",
-          description: "Never miss your appointment again.",
-        },
-      ]);
-      setLoading(false);
-    }, 1200);
-    return () => clearTimeout(timer);
+    if (typeof window === "undefined") return;
+
+    const userId = window.localStorage.getItem("userId");
+
+    if (!userId) return;
+
+    const socket = io(process.env.NEXT_PUBLIC_API_URL);
+
+    socket.emit("joinUserRoom", userId);
+
+    const handleBookingUpdate = (data) => {
+      setNotifications((previous) => [...previous, data]);
+      setActiveNotification(data);
+    };
+
+    socket.on("bookingUpdate", handleBookingUpdate);
+
+    return () => {
+      socket.off("bookingUpdate", handleBookingUpdate);
+      socket.disconnect();
+    };
   }, []);
 
+  // --------------------------------------------------
+  // GSAP ANIMATIONS
+  // --------------------------------------------------
+
+  useEffect(() => {
+    const page = pageRef.current;
+
+    if (!page) return;
+
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    const context = gsap.context(() => {
+      // Reduced motion accessibility
+      if (prefersReducedMotion) {
+        gsap.set(
+          [
+            ".hero-eyebrow",
+            ".hero-heading-line",
+            ".hero-description",
+            ".hero-actions > *",
+            ".feature-header-item",
+            ".feature-item",
+            ".feature-icon",
+            ".feature-separator",
+          ],
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+          }
+        );
+
+        gsap.set(".feature-separator", {
+          scaleX: 1,
+        });
+
+        return;
+      }
+
+      // HERO ENTRANCE ANIMATION
+      const heroTimeline = gsap.timeline({
+        defaults: {
+          ease: "power3.out",
+        },
+      });
+
+      heroTimeline
+        .fromTo(
+          ".hero-eyebrow",
+          {
+            opacity: 0,
+            y: 20,
+          },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.8,
+            delay: 0.25,
+          }
+        )
+        .fromTo(
+          ".hero-heading-line",
+          {
+            opacity: 0,
+            y: 55,
+            rotateX: 8,
+          },
+          {
+            opacity: 1,
+            y: 0,
+            rotateX: 0,
+            duration: 1,
+            stagger: 0.16,
+          },
+          "-=0.4"
+        )
+        .fromTo(
+          ".hero-description",
+          {
+            opacity: 0,
+            y: 25,
+          },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.8,
+          },
+          "-=0.5"
+        )
+        .fromTo(
+          ".hero-actions > *",
+          {
+            opacity: 0,
+            y: 22,
+          },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.7,
+            stagger: 0.14,
+          },
+          "-=0.35"
+        );
+
+      // FEATURES SECTION ANIMATION
+      const featureTimeline = gsap.timeline({
+        scrollTrigger: {
+          trigger: featuresRef.current,
+          start: "top 78%",
+          once: true,
+        },
+        defaults: {
+          ease: "power3.out",
+        },
+      });
+
+      featureTimeline
+        .fromTo(
+          ".feature-header-item",
+          {
+            opacity: 0,
+            y: 35,
+          },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.9,
+            stagger: 0.15,
+          }
+        )
+        .fromTo(
+          ".feature-item",
+          {
+            opacity: 0,
+            y: 55,
+            scale: 0.97,
+          },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.85,
+            stagger: 0.12,
+            ease: "power3.out",
+          },
+          "-=0.45"
+        )
+        .fromTo(
+          ".feature-separator",
+          {
+            scaleX: 0,
+          },
+          {
+            scaleX: 1,
+            duration: 0.7,
+            stagger: 0.08,
+            transformOrigin: "left center",
+          },
+          "-=0.5"
+        );
+
+    }, pageRef);
+
+    return () => {
+      context.revert();
+    };
+  }, []);
+
+  // --------------------------------------------------
+  // JSX
+  // --------------------------------------------------
+
   return (
-    <div className="relative min-h-screen bg-linear-to-br from-black via-gray-950 to-cyan-950 text-white overflow-x-hidden select-none">
-      {/* Animated Background Blobs */}
-      <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <motion.div
-          animate={{
-            x: [0, 50, 0],
-            y: [0, 50, 0],
-          }}
-          transition={{ duration: 20, repeat: Infinity }}
-          className="absolute -top-40 -right-40 w-96 h-96 bg-cyan-500/20 rounded-full blur-3xl"
-        />
-        <motion.div
-          animate={{
-            x: [0, -50, 0],
-            y: [0, -50, 0],
-          }}
-          transition={{ duration: 25, repeat: Infinity, delay: 2 }}
-          className="absolute -bottom-40 -left-40 w-96 h-96 bg-teal-500/15 rounded-full blur-3xl"
-        />
-      </div>
+    <div
+      ref={pageRef}
+      className="relative min-h-screen w-full overflow-x-hidden bg-[#050607] text-[#F5F5F0]"
+    >
+      {/* --------------------------------------------- */}
+      {/* BOOKING NOTIFICATION */}
+      {/* --------------------------------------------- */}
 
-      {/* Main Content */}
-      {/* TOP‑LEVEL return ke andar */}
+      {activeNotification && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-6 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 border border-white/10 bg-[#0D0F11] px-5 py-4 shadow-lg"
+        >
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#67DCE5]">
+                Booking Update
+              </p>
 
-      <section className="relative w-full h-screen overflow-hidden">
-        <HeroSlider />
+              <p className="mt-1.5 text-sm leading-relaxed text-[#F5F5F0]/85">
+                {activeNotification.message}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActiveNotification(null)}
+              aria-label="Dismiss notification"
+              className="rounded-sm p-1 text-[#929292] transition-colors hover:text-[#F5F5F0] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67DCE5]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ============================================= */}
+      {/* HERO SECTION */}
+      {/* ============================================= */}
+
+      <section
+        ref={heroRef}
+        aria-label="BarberBook introduction"
+        className="relative flex min-h-screen w-full items-center justify-center overflow-hidden text-center"
+      >
+        {/* Background Video */}
+
+        <div className="absolute inset-0">
+          <video
+            className="h-full w-full object-cover"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            aria-hidden="true"
+          >
+            <source src={HERO_VIDEO_URL} type="video/mp4" />
+          </video>
+
+          {/* Cinematic overlays */}
+
+          <div className="absolute inset-0 bg-gradient-to-b from-[#050607]/60 via-[#050607]/55 to-[#050607]" />
+
+          <div className="absolute inset-0 bg-[#050607]/30" />
+
+          <div className="absolute inset-0 bg-gradient-to-r from-[#050607]/25 via-transparent to-[#050607]/25" />
+        </div>
+
+        {/* Hero Content */}
+
+        <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col items-center px-5 pb-12 pt-28 sm:px-8 lg:px-10">
+
+          {/* Eyebrow */}
+
+          <p className="hero-eyebrow mb-8 flex items-center justify-center gap-3 text-[10px] font-semibold uppercase tracking-[0.32em] text-[#67DCE5] sm:text-xs">
+            <span className="h-px w-8 bg-[#67DCE5]/70" />
+
+            Modern Barber Management
+
+            <span className="h-px w-8 bg-[#67DCE5]/70" />
+          </p>
+
+          {/* Main Heading */}
+
+          <h1 className="max-w-5xl text-[clamp(3rem,8vw,7.5rem)] font-bold uppercase leading-[0.94] tracking-[-0.065em] text-[#F5F5F0]">
+            <span className="hero-heading-line block">
+              Elevate Your
+            </span>
+
+            <span className="hero-heading-line block">
+              Barber{" "}
+              <span className="text-[#67DCE5]">
+                Business.
+              </span>
+            </span>
+          </h1>
+
+          {/* Description */}
+
+          <p className="hero-description mx-auto mt-8 max-w-2xl text-sm leading-[1.9] text-[#D6D4CE]/75 sm:text-base lg:text-lg">
+            A modern Barber Management System designed to
+            streamline bookings, manage staff, track inventory,
+            and enhance your customer experience — all in one
+            smart platform.
+          </p>
+
+          {/* Buttons */}
+
+          <div className="hero-actions mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
+
+            <Link href="/booking" className="w-full sm:w-auto">
+              <Button size="large" className="w-full">
+                Get Started
+
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </Button>
+            </Link>
+
+            <Link href="#features" className="w-full sm:w-auto">
+              <Button
+                variant="outline"
+                size="large"
+                className="w-full"
+              >
+                Explore Features
+              </Button>
+            </Link>
+
+          </div>
+
+          {/* Scroll Indicator */}
+
+          <div className="mt-16 flex items-center gap-3 text-[9px] font-medium uppercase tracking-[0.28em] text-white/35 sm:mt-20">
+            <span className="h-px w-10 bg-white/20" />
+
+            Scroll to discover
+
+            <span className="h-px w-10 bg-white/20" />
+          </div>
+
+        </div>
       </section>
 
-      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
-        {/* Features Section */}
-        <section className="mt-24 sm:mt-32 lg:mt-40">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
-            viewport={{ once: true }}
-            className="text-center mb-16 sm:mb-20"
-          >
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 drop-shadow-lg">
-              Why Choose{" "}
-              <span className="bg-clip-text text-transparent bg-linear-to-r from-cyan-400 to-teal-400">
-                The Barber Studio
-              </span>
-            </h2>
-            <p className="text-gray-300 text-base sm:text-lg max-w-2xl mx-auto drop-shadow-sm">
-              Experience premium grooming with cutting-edge technology and
-              expert care.
-            </p>
-          </motion.div>
+      {/* ============================================= */}
+      {/* FEATURES SECTION */}
+      {/* ============================================= */}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 lg:gap-10">
-            {loading
-              ? [1, 2, 3, 4, 5, 6].map((k) => <ShimmerPlaceholder key={k} />)
-              : features.map(({ icon: Icon, title, description }, idx) => (
-                  <FeatureCard
-                    key={title}
-                    Icon={Icon}
-                    title={title}
-                    description={description}
-                    delay={idx * 0.1}
-                  />
-                ))}
+      <main>
+        <section
+          ref={featuresRef}
+          id="features"
+          aria-label="BarberBook features"
+          className="relative w-full overflow-hidden bg-[#08090A]"
+        >
+          {/* Background Glow */}
+
+          <div className="pointer-events-none absolute -left-40 top-40 h-96 w-96 rounded-full bg-[#67DCE5]/[0.035] blur-[120px]" />
+
+          <div className="pointer-events-none absolute -right-40 bottom-20 h-96 w-96 rounded-full bg-[#67DCE5]/[0.025] blur-[120px]" />
+
+          <div className="relative mx-auto w-full max-w-7xl px-5 py-24 sm:px-8 sm:py-28 lg:px-10 lg:py-36">
+
+            {/* Section Header */}
+
+            <div className="mb-16 flex flex-col gap-8 lg:mb-24 lg:flex-row lg:items-end lg:justify-between">
+
+              <div className="max-w-3xl">
+
+                <p className="feature-header-item mb-7 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.3em] text-[#67DCE5] sm:text-xs">
+                  <span className="h-px w-8 bg-[#67DCE5]" />
+
+                  The BarberBook Experience
+                </p>
+
+                <h2 className="feature-header-item text-4xl font-bold uppercase leading-[1.02] tracking-[-0.055em] text-[#F5F5F0] sm:text-5xl lg:text-7xl">
+                  Everything
+                  <br />
+                  Your Business
+                  <br />
+                  <span className="text-[#67DCE5]">
+                    Needs.
+                  </span>
+                </h2>
+
+              </div>
+
+              {/* Header Description */}
+
+              <div className="feature-header-item max-w-sm lg:pb-3">
+
+                <p className="text-sm leading-[1.9] text-white/45 sm:text-base">
+                  More than just a booking platform. Everything
+                  you need to manage your barbershop, connect
+                  with customers and deliver an exceptional
+                  grooming experience.
+                </p>
+
+                <div className="mt-7 flex items-center gap-3">
+                  <span className="h-px w-10 bg-[#67DCE5]" />
+
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-white/50">
+                    Built for modern barbers
+                  </span>
+                </div>
+
+              </div>
+
+            </div>
+
+            {/* Feature Cards Grid */}
+
+            <div className="grid grid-cols-1 gap-px overflow-hidden border border-white/[0.08] bg-white/[0.08] sm:grid-cols-2 lg:grid-cols-3">
+
+              {features.map((feature, index) => {
+                const Icon = feature.icon;
+
+                return (
+                  <article
+                    key={feature.title}
+                    className="feature-item group relative min-h-[270px] overflow-hidden bg-[#0A0C0D] px-7 py-9 transition-colors duration-500 hover:bg-[#101719] sm:px-9 sm:py-11 lg:min-h-[310px] lg:px-10 lg:py-12"
+                  >
+                    {/* Hover Glow */}
+
+                    <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-[#67DCE5]/[0.07] opacity-0 blur-[70px] transition-opacity duration-700 group-hover:opacity-100" />
+
+                    <div className="relative z-10 flex h-full flex-col">
+
+                      {/* Icon + Number */}
+
+                      <div className="mb-12 flex items-center justify-between">
+
+                        <div className="feature-icon flex h-12 w-12 items-center justify-center border border-[#67DCE5]/20 bg-[#67DCE5]/[0.05] text-[#67DCE5] transition-all duration-500 group-hover:border-[#67DCE5]/60 group-hover:bg-[#67DCE5] group-hover:text-[#050607]">
+                          <Icon
+                            className="h-5 w-5"
+                            strokeWidth={1.5}
+                          />
+                        </div>
+
+                        <span className="text-xs font-medium tracking-[0.2em] text-white/20 transition-colors duration-300 group-hover:text-[#67DCE5]">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+
+                      </div>
+
+                      {/* Feature Content */}
+
+                      <div className="mt-auto">
+
+                        <h3 className="mb-4 text-xl font-bold tracking-tight text-[#F5F5F0] transition-transform duration-500 group-hover:translate-x-1 sm:text-2xl">
+                          {feature.title}
+                        </h3>
+
+                        <p className="max-w-xs text-sm leading-[1.9] text-white/40 transition-colors duration-300 group-hover:text-white/65">
+                          {feature.description}
+                        </p>
+
+                        {/* Accent Line */}
+
+                        <div className="feature-separator mt-8 h-px w-10 origin-left bg-[#67DCE5] transition-all duration-500 group-hover:w-full" />
+
+                      </div>
+
+                    </div>
+                  </article>
+                );
+              })}
+
+            </div>
+
+            {/* Bottom Content */}
+
+            <div className="feature-header-item mt-16 flex flex-col items-start justify-between gap-6 border-t border-white/10 pt-8 sm:flex-row sm:items-center">
+
+              <p className="max-w-md text-xs leading-relaxed text-white/35 sm:text-sm">
+                One platform. Smarter management. Better experiences.
+              </p>
+
+              <Link
+                href="/booking"
+                className="group inline-flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.18em] text-[#67DCE5] transition-colors hover:text-white"
+              >
+                Get Started
+
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-2" />
+              </Link>
+
+            </div>
+
           </div>
         </section>
 
-        {/* CTA Section */}
-        <motion.section
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          viewport={{ once: true }}
-          className="mt-32 sm:mt-40 lg:mt-48 mb-16 px-6 sm:px-12 py-16 sm:py-24 bg-linear-to-r from-cyan-900/30 to-teal-900/30 backdrop-blur-xl border border-cyan-400/20 rounded-3xl text-center"
+        {/* ============================================= */}
+        {/* OPTIONAL CTA SECTION */}
+        {/* ============================================= */}
+
+        {/*
+        <section
+          ref={ctaRef}
+          aria-label="Book an appointment"
+          className="relative w-full bg-[#050607]"
         >
-          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 drop-shadow-lg">
-            Experience{" "}
-            <span className="bg-clip-text text-transparent bg-linear-to-r from-cyan-400 via-teal-300 to-cyan-400">
-              Luxury
-            </span>{" "}
-            in Every Cut
-          </h2>
-          <p className="text-gray-300 text-base sm:text-lg lg:text-xl mb-8 sm:mb-10 max-w-2xl mx-auto drop-shadow-sm">
-            Book your next transformation today and join thousands of satisfied
-            clients.
-          </p>
-          <Link href="/booking">
-            <Button size="lg" className="shadow-2xl">
-              Get Started <ArrowRight className="ml-2" />
-            </Button>
-          </Link>
-        </motion.section>
+          <div className="mx-auto w-full max-w-7xl px-5 pb-24 pt-4 sm:px-8 sm:pb-28 lg:px-10 lg:pb-32">
+
+            <div className="border border-white/10 bg-[#08090A] px-6 py-16 sm:px-10 sm:py-20 lg:px-16 lg:py-24">
+
+              <div className="flex flex-col gap-12 lg:flex-row lg:items-end lg:justify-between">
+
+                <div className="max-w-3xl">
+
+                  <p className="cta-item mb-6 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#67DCE5]/80">
+                    <span className="h-px w-8 bg-[#67DCE5]/60" />
+                    Book With Confidence
+                  </p>
+
+                  <h2 className="cta-item text-4xl font-bold leading-[1.04] tracking-[-0.03em] text-[#F5F5F0] sm:text-5xl lg:text-6xl">
+                    Experience{" "}
+                    <span className="text-[#67DCE5]">
+                      Luxury
+                    </span>{" "}
+                    in Every Cut
+                  </h2>
+
+                  <p className="cta-item mt-6 max-w-xl text-base leading-relaxed text-[#929292] sm:text-lg">
+                    Book your next transformation today and join
+                    thousands of satisfied clients.
+                  </p>
+
+                </div>
+
+                <div className="cta-item">
+                  <Link href="/booking" className="inline-flex">
+                    <Button size="large">
+                      Get Started
+                      <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                    </Button>
+                  </Link>
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+        </section>
+        */}
       </main>
-
-      {/* Global Styles */}
-      <style jsx global>{`
-        @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap");
-
-        * {
-          font-family: "Poppins", sans-serif;
-        }
-
-        html {
-          scroll-behavior: smooth;
-        }
-
-        body {
-          cursor: auto !important;
-          background-color: #0a0a0a;
-          overflow-x: hidden;
-        }
-
-        .shimmer-effect::before {
-          content: "";
-          position: absolute;
-          inset: 0;
-          background: linear-gradient(
-            90deg,
-            transparent,
-            rgba(34, 211, 238, 0.15),
-            transparent
-          );
-          animation: shimmer 2s infinite;
-        }
-
-        @keyframes shimmer {
-          0% {
-            transform: translateX(-100%);
-          }
-          100% {
-            transform: translateX(100%);
-          }
-        }
-
-        ::-webkit-scrollbar {
-          width: 10px;
-        }
-
-        ::-webkit-scrollbar-track {
-          background: rgba(0, 0, 0, 0.5);
-        }
-
-        ::-webkit-scrollbar-thumb {
-          background: linear-gradient(to bottom, #06b6d4, #14b8a6);
-          border-radius: 10px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-          background: linear-gradient(to bottom, #00d9ff, #2dd4bf);
-        }
-      `}</style>
     </div>
   );
-}
+};
 
-// "use client";
-
-// import React, { useEffect, useState, useRef, forwardRef } from "react";
-// import { motion, AnimatePresence } from "framer-motion";
-// import {
-//   Scissors,
-//   Clock,
-//   Star,
-//   CalendarClock,
-//   Gift,
-//   Smartphone,
-//   ArrowRight,
-//   ChevronLeft,
-//   ChevronRight,
-// } from "lucide-react";
-// import Link from "next/link";
-// import Image from "next/image";
-// import io from "socket.io-client";
-// import { useRouter } from "next/navigation";
-
-// // ========== BUTTON COMPONENT ==========
-// const Button = forwardRef(
-//   ({ className = "", variant = "default", size = "default", children, ...props }, ref) => {
-//     const base =
-//       "inline-flex items-center justify-center font-semibold transition-all rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none select-none cursor-pointer";
-
-//     const variants = {
-//       default:
-//         "bg-gradient-to-r from-cyan-500 to-teal-500 text-black hover:from-cyan-600 hover:to-teal-600 shadow-lg hover:shadow-cyan-500/60 transform hover:scale-105 hover:shadow-2xl",
-//       outline:
-//         "border-2 border-cyan-400 text-cyan-300 hover:bg-cyan-500/10 transition",
-//       ghost: "hover:bg-white/10 text-white",
-//     };
-
-//     const sizes = {
-//       sm: "h-9 px-4 text-sm",
-//       default: "h-10 px-5 text-base",
-//       lg: "h-13 px-8 text-lg py-3",
-//       icon: "h-10 w-10",
-//     };
-
-//     return (
-//       <button
-//         ref={ref}
-//         className={`${base} ${variants[variant]} ${sizes[size]} ${className}`}
-//         {...props}
-//       >
-//         {children}
-//       </button>
-//     );
-//   }
-// );
-// Button.displayName = "Button";
-
-// // ========== FUTURISTIC CURSOR ==========
-
-// // ========== HERO SLIDER WITH NAVIGATION ==========
-// function HeroSlider() {
-//   const heroImages = ["/hero1.png", "/hero2.png", "/hero3.png", "/hero4.png"];
-
-//   const [index, setIndex] = useState(0);
-//   const [imageErrors, setImageErrors] = useState({});
-//   const [autoPlay, setAutoPlay] = useState(true);
-//   const [notifications, setNotifications] = useState([]);
-// const [showNotifications, setShowNotifications] = useState(false);
-// const router = useRouter();
-
-// // REDIRECT BARBER TO DASHBOARD IF THEY ACCESS USER SITE
-
-// useEffect(() => {
-//     const role = localStorage.getItem("userRole");
-
-//     // If BARBER tries to access user website → Redirect to barber dashboard
-//     if (role === "barber") {
-//       router.replace("https://barber-book-dev.vercel.app/barber-shop");
-//     }
-//   }, []);
-
-//  // ========= SOCKET.IO FOR USER NOTIFICATIONS ==========
-
-//   useEffect(() => {
-//   const userId = localStorage.getItem("userId");
-
-//   if (!userId) return; // user not logged in → no notifications
-
-//   const socket = io(`${process.env.NEXT_PUBLIC_API_URL}`);
-
-//   socket.emit("joinUserRoom", userId);
-
-//   socket.on("bookingUpdate", (data) => {
-//     alert(data.message); // temporary popup
-//     console.log("New user notification:", data);
-//   });
-
-//   return () => socket.disconnect();
-// }, []);
-
-//   useEffect(() => {
-//     if (!autoPlay) return;
-//     const interval = setInterval(() => {
-//       setIndex((prev) => (prev + 1) % heroImages.length);
-//     }, 5000);
-//     return () => clearInterval(interval);
-//   }, [autoPlay, heroImages.length]);
-
-//   const handlePrev = () => {
-//     setIndex((prev) => (prev - 1 + heroImages.length) % heroImages.length);
-//     setAutoPlay(false);
-//   };
-
-//   const handleNext = () => {
-//     setIndex((prev) => (prev + 1) % heroImages.length);
-//     setAutoPlay(false);
-//   };
-
-//   const onImageError = (i) => {
-//     setImageErrors((prev) => ({ ...prev, [i]: true }));
-//   };
-
-//   return (
-//     <div className="relative w-full h-screen max-h-screen overflow-hidden rounded-3xl shadow-2xl group">
-//       <AnimatePresence mode="wait">
-//         <motion.div
-//           key={index}
-//           initial={{ opacity: 0, scale: 1.08 }}
-//           animate={{ opacity: 1, scale: 1 }}
-//           exit={{ opacity: 0, scale: 0.92 }}
-//           transition={{ duration: 1.5, ease: "easeInOut" }}
-//           className="absolute inset-0 w-full h-full"
-//         >
-//           {!imageErrors[index] ? (
-//             <Image
-//               src={heroImages[index]}
-//               alt={`Hero Slide ${index + 1}`}
-//               fill
-//               priority={index === 0}
-//               onError={() => onImageError(index)}
-//               className="object-cover"
-//               sizes="100vw"
-//               quality={85}
-//             />
-//           ) : (
-//             <div className="flex items-center justify-center w-full h-full bg-linear-to-br from-cyan-900 via-black to-teal-900">
-//               <div className="text-center">
-//                 <Scissors className="w-16 h-16 mx-auto mb-4 text-cyan-300 opacity-40" />
-//                 <p className="text-cyan-300 font-semibold">Image Not Available</p>
-//                 <small className="text-cyan-400 text-sm block mt-2">
-//                   Place image at: /hero{index + 1}.jpg
-//                 </small>
-//               </div>
-//             </div>
-//           )}
-
-//           {/* Gradient Overlay */}
-//           <div className="absolute inset-0 bg-linear-to-t from-black/80 via-black/40 to-black/60" />
-//         </motion.div>
-//       </AnimatePresence>
-
-//       <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 z-20">
-//   <motion.div
-//     initial={{ opacity: 0, y: 30 }}
-//     animate={{ opacity: 1, y: 0 }}
-//     transition={{ delay: 0.3, duration: 1 }}
-//   >
-//     <h1 className="text-5xl md:text-7xl lg:text-8xl font-bold leading-tight tracking-tight text-white drop-shadow-2xl mb-4">
-//       Elevate Your{" "}
-//       <span className="bg-clip-text text-transparent bg-linear-to-r from-cyan-400 via-teal-300 to-cyan-400 animate-pulse">
-//         Barber Business
-//       </span>
-//     </h1>
-//   </motion.div>
-
-//   <motion.p
-//     initial={{ opacity: 0, y: 20 }}
-//     animate={{ opacity: 1, y: 0 }}
-//     transition={{ delay: 0.5, duration: 1 }}
-//     className="text-lg md:text-2xl text-gray-200 drop-shadow-lg max-w-2xl mb-8"
-//   >
-//     A modern Barber Management System designed to streamline bookings,
-//     manage staff, track inventory, and enhance your customer experience —
-//     all in one smart platform.
-//   </motion.p>
-
-//   <motion.div
-//     initial={{ opacity: 0, scale: 0.8 }}
-//     animate={{ opacity: 1, scale: 1 }}
-//     transition={{ delay: 0.7, duration: 0.8 }}
-//     className="flex flex-col sm:flex-row gap-4"
-//   >
-//     <Link href="/booking">
-
-//         <Button size="lg" className="shadow-2xl">
-//           Get Started <ArrowRight className="ml-2" />
-//         </Button>
-
-//     </Link>
-//     <Button size="lg" variant="outline">
-//       Learn More
-//     </Button>
-//   </motion.div>
-// </div>
-
-//  {/* Navigation Arrows */}
-// {/* Navigation Arrows */}
-// <Button
-//   onClick={handlePrev}
-//   variant="ghost"
-//   size="icon"
-//   className="absolute left-6 top-1/2 transform -translate-y-1/2 z-30 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-md bg-black/30"
-// >
-//   <ChevronLeft className="w-6 h-6" />
-// </Button>
-
-// <Button
-//   onClick={handleNext}
-//   variant="ghost"
-//   size="icon"
-//   className="absolute right-6 top-1/2 transform -translate-y-1/2 z-30 opacity-0 group-hover:opacity-100 transition-opacity backdrop-blur-md bg-black/30"
-// >
-//   <ChevronRight className="w-6 h-6" />
-// </Button>
-
-//       {/* Slide Indicators */}
-//       <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex gap-3 z-30">
-//         {heroImages.map((_, i) => (
-//           <motion.button
-//             key={i}
-//             onClick={() => {
-//               setIndex(i);
-//               setAutoPlay(false);
-//             }}
-//             className={`transition-all rounded-full ${
-//               i === index
-//                 ? "bg-cyan-400 w-8 h-2"
-//                 : "bg-gray-500 w-2 h-2 hover:bg-gray-300"
-//             }`}
-//             whileHover={{ scale: 1.2 }}
-//           />
-//         ))}
-//       </div>
-//     </div>
-//   );
-// }
-
-// // ========== FEATURE CARD COMPONENT ==========
-// function FeatureCard({ Icon, title, description, delay }) {
-//   return (
-//     <motion.div
-//       initial={{ opacity: 0, y: 40 }}
-//       whileInView={{ opacity: 1, y: 0 }}
-//       transition={{ duration: 0.6, delay }}
-//       viewport={{ once: true }}
-//       whileHover={{
-//         scale: 1.08,
-//         boxShadow: "0 0 30px rgba(34,211,238,0.5)",
-//       }}
-//       className="group relative bg-linear-to-br from-gray-900/80 to-gray-800/60 backdrop-blur-xl border border-cyan-400/20 rounded-2xl p-8 overflow-hidden transition-all cursor-default"
-//     >
-//       {/* Gradient Background on Hover */}
-//       <div className="absolute inset-0 bg-linear-to-br from-cyan-500/10 to-teal-500/5 opacity-0 group-hover:opacity-100 transition-opacity" />
-
-//       {/* Icon */}
-//       <motion.div
-//         whileHover={{ rotate: 360, scale: 1.15 }}
-//         transition={{ duration: 0.6 }}
-//         className="mb-5 w-16 h-16 bg-linear-to-br from-cyan-400 to-teal-400 rounded-xl flex items-center justify-center shadow-lg group-hover:shadow-cyan-500/50"
-//       >
-//         <Icon className="w-8 h-8 text-white" strokeWidth={1.5} />
-//       </motion.div>
-
-//       {/* Title & Description */}
-//       <h3 className="text-2xl font-bold text-white mb-2 group-hover:text-cyan-300 transition-colors">
-//         {title}
-//       </h3>
-//       <p className="text-gray-400 leading-relaxed">{description}</p>
-
-//       {/* Bottom Accent Line */}
-//       <div className="absolute bottom-0 left-0 right-0 h-1 bg-linear-to-r from-cyan-400 to-teal-400 transform scale-x-0 group-hover:scale-x-100 transition-transform origin-left" />
-//     </motion.div>
-//   );
-// }
-
-// // ========== SHIMMER PLACEHOLDER ==========
-// const ShimmerPlaceholder = () => (
-//   <div className="relative h-60 bg-linear-to-br from-gray-800 to-gray-900 rounded-2xl border border-gray-700/50 overflow-hidden">
-//     <div className="absolute inset-0 shimmer-effect" />
-//   </div>
-// );
-
-// // ========== MAIN HOME PAGE ==========
-// export default function Home() {
-//   const [loading, setLoading] = useState(true);
-//   const [features, setFeatures] = useState([]);
-
-//   useEffect(() => {
-//     const timer = setTimeout(() => {
-//       setFeatures([
-//         {
-//           icon: Scissors,
-//           title: "Expert Barbers",
-//           description: "Professionally trained barbers for every style.",
-//         },
-//         {
-//           icon: CalendarClock,
-//           title: "Instant Booking",
-//           description: "Book your seat anytime, no waiting hassle.",
-//         },
-//         {
-//           icon: Star,
-//           title: "Top Rated",
-//           description: "4.9 stars with 1000+ happy clients.",
-//         },
-//         {
-//           icon: Clock,
-//           title: "Quick Service",
-//           description: "Get styled in just 15 minutes average.",
-//         },
-//         {
-//           icon: Gift,
-//           title: "Loyalty Rewards",
-//           description: "Earn points and redeem exciting offers.",
-//         },
-//         {
-//           icon: Smartphone,
-//           title: "Smart Reminders",
-//           description: "Never miss your appointment again.",
-//         },
-//       ]);
-//       setLoading(false);
-//     }, 1200);
-//     return () => clearTimeout(timer);
-//   }, []);
-
-//   return (
-//     <div className="relative min-h-screen bg-linear-to-br from-black via-gray-950 to-cyan-950 text-white overflow-x-hidden select-none">
-
-//       {/* Animated Background Blobs */}
-//       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-//         <motion.div
-//           animate={{
-//             x: [0, 50, 0],
-//             y: [0, 50, 0],
-//           }}
-//           transition={{ duration: 20, repeat: Infinity }}
-//           className="absolute -top-40 -right-40 w-96 h-96 bg-cyan-500/20 rounded-full blur-3xl"
-//         />
-//         <motion.div
-//           animate={{
-//             x: [0, -50, 0],
-//             y: [0, -50, 0],
-//           }}
-//           transition={{ duration: 25, repeat: Infinity, delay: 2 }}
-//           className="absolute -bottom-40 -left-40 w-96 h-96 bg-teal-500/15 rounded-full blur-3xl"
-//         />
-//       </div>
-
-//       {/* Main Content */}
-//       <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 lg:py-16">
-//         {/* Hero Section */}
-//         <HeroSlider />
-
-//         {/* Features Section */}
-//         <section className="mt-24 sm:mt-32 lg:mt-40">
-//           <motion.div
-//             initial={{ opacity: 0, y: 20 }}
-//             whileInView={{ opacity: 1, y: 0 }}
-//             transition={{ duration: 0.8 }}
-//             viewport={{ once: true }}
-//             className="text-center mb-16 sm:mb-20"
-//           >
-//             <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 drop-shadow-lg">
-//               Why Choose{" "}
-//               <span className="bg-clip-text text-transparent bg-linear-to-r from-cyan-400 to-teal-400">
-//                 The Barber Studio
-//               </span>
-//             </h2>
-//             <p className="text-gray-300 text-lg max-w-2xl mx-auto drop-shadow-sm">
-//               Experience premium grooming with cutting-edge technology and expert care.
-//             </p>
-//           </motion.div>
-
-//           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 sm:gap-10">
-//             {loading
-//               ? [1, 2, 3, 4, 5, 6].map((k) => <ShimmerPlaceholder key={k} />)
-//               : features.map(({ icon: Icon, title, description }, idx) => (
-//                   <FeatureCard
-//                     key={title}
-//                     Icon={Icon}
-//                     title={title}
-//                     description={description}
-//                     delay={idx * 0.1}
-//                   />
-//                 ))}
-//           </div>
-//         </section>
-
-//         {/* CTA Section */}
-//         <motion.section
-//           initial={{ opacity: 0, y: 30 }}
-//           whileInView={{ opacity: 1, y: 0 }}
-//           transition={{ duration: 0.8 }}
-//           viewport={{ once: true }}
-//           className="mt-32 sm:mt-40 lg:mt-48 mb-16 px-6 sm:px-12 py-16 sm:py-24 bg-linear-to-r from-cyan-900/30 to-teal-900/30 backdrop-blur-xl border border-cyan-400/20 rounded-3xl text-center"
-//         >
-//           <h2 className="text-4xl sm:text-5xl lg:text-6xl font-bold mb-4 drop-shadow-lg">
-//             Experience{" "}
-//             <span className="bg-clip-text text-transparent bg-linear-to-r from-cyan-400 via-teal-300 to-cyan-400">
-//               Luxury
-//             </span>{" "}
-//             in Every Cut
-//           </h2>
-//           <p className="text-gray-300 text-lg sm:text-xl mb-10 max-w-2xl mx-auto drop-shadow-sm">
-//             Book your next transformation today and join thousands of satisfied clients.
-//           </p>
-//           <Link href="/booking">
-//             <Button size="lg" className="shadow-2xl">
-//               Get Started <ArrowRight className="ml-2" />
-//             </Button>
-//           </Link>
-//         </motion.section>
-//       </main>
-
-//       {/* Global Styles */}
-//       <style jsx global>{`
-//         @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap");
-
-//         * {
-//           font-family: "Poppins", sans-serif;
-//         }
-
-//         html {
-//           scroll-behavior: smooth;
-//         }
-
-//         body {
-//           cursor: auto !important;
-//           background-color: #0a0a0a;
-//           overflow-x: hidden;
-//         }
-
-//         .shimmer-effect::before {
-//           content: "";
-//           position: absolute;
-//           inset: 0;
-//           background: linear-gradient(
-//             90deg,
-//             transparent,
-//             rgba(34, 211, 238, 0.15),
-//             transparent
-//           );
-//           animation: shimmer 2s infinite;
-//         }
-
-//         @keyframes shimmer {
-//           0% {
-//             transform: translateX(-100%);
-//           }
-//           100% {
-//             transform: translateX(100%);
-//           }
-//         }
-
-//         /* Smooth Scrollbar */
-//         ::-webkit-scrollbar {
-//           width: 10px;
-//         }
-
-//         ::-webkit-scrollbar-track {
-//           background: rgba(0, 0, 0, 0.5);
-//         }
-
-//         ::-webkit-scrollbar-thumb {
-//           background: linear-gradient(to bottom, #06b6d4, #14b8a6);
-//           border-radius: 10px;
-//         }
-
-//         ::-webkit-scrollbar-thumb:hover {
-//           background: linear-gradient(to bottom, #00d9ff, #2dd4bf);
-//         }
-//       `}</style>
-//     </div>
-//   );
-// }
+export default Home;

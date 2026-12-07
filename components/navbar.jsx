@@ -1,20 +1,20 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { useRouter, usePathname } from "next/navigation";
 import {
   Menu,
   X,
-  Scissors,
-  Wallet,
   User,
   LogOut,
   ChevronDown,
   Bell,
   AlertCircle,
+  Scissors,
+  ArrowUpRight,
 } from "lucide-react";
 import { io } from "socket.io-client";
 
@@ -29,92 +29,131 @@ export function Navbar() {
   const [userAvatar, setUserAvatar] = useState(null);
 
   const router = useRouter();
+  const pathname = usePathname();
 
   const navLinks = [
     { name: "Services", href: "/services" },
     { name: "About", href: "/about" },
     { name: "Contact", href: "/contact" },
     { name: "Bookings", href: "/my-booking" },
-    { name: "AI-HairStyle", href: "/hairstyle-generation" },
+    { name: "AI Hairstyle", href: "/hairstyle-generation" },
   ];
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    setUserAvatar(localStorage.getItem("userProfilePhoto") || null);
-  }, []);
+  // =========================================
+  // AUTHENTICATION
+  // =========================================
 
-  // Load auth state
   useEffect(() => {
     try {
       const token = localStorage.getItem("token");
-      const userNameStored = localStorage.getItem("userName");
+      const storedName = localStorage.getItem("userName");
+
       setIsAuthenticated(!!token);
-      setUserName(userNameStored || "User");
+      setUserName(storedName || "User");
+      setUserAvatar(localStorage.getItem("userProfilePhoto") || null);
     } catch (error) {
-      console.error("Error reading from localStorage:", error);
+      console.error("Error reading user data:", error);
     } finally {
       setIsLoading(false);
     }
   }, []);
 
-  // Socket notifications (direct from backend – optional, but keep)
-// useEffect(() => {
-//   const userId = localStorage.getItem("userId");
-//   if (!userId) return;
+  // =========================================
+  // SOCKET.IO NOTIFICATIONS
+  // =========================================
 
-//   const socket = io(`${process.env.NEXT_PUBLIC_API_URL}`, {
-//     transports: ["websocket"],
-//   });
+  useEffect(() => {
+    const userId = localStorage.getItem("userId");
 
-//   socket.on("connect", () => {
-//     socket.emit("joinUserRoom", userId);
-//     console.log("🔌 Navbar socket connected, joined room:", userId);
-//   });
+    if (!userId) return;
 
-//   socket.on("bookingUpdate", (data) => {
-//     console.log("🔔 bookingUpdate (navbar socket):", data);
-//     setNotifications((prev) => [
-//       {
-//         message:
-//           data.message ||
-//           (data.type === "cancelled"
-//             ? "Your booking was cancelled"
-//             : data.type === "rescheduled"
-//               ? "Your booking was rescheduled"
-//               : "Booking updated"),
-//         time: new Date().toLocaleTimeString(),
-//       },
-//       ...prev,
-//     ]);
-//   });
+    const socket = io(process.env.NEXT_PUBLIC_API_URL, {
+      transports: ["websocket"],
+    });
 
-//   return () => socket.disconnect();
-// }, []);
+    socket.on("connect", () => {
+      socket.emit("joinUserRoom", userId);
+      console.log("Navbar socket connected:", userId);
+    });
 
-  // Listen global custom event from MyBookings page
+    socket.on("bookingUpdate", (data) => {
+      addNotification(data);
+    });
+
+    return () => {
+      socket.disconnect();
+    };
+  }, []);
+
+  // =========================================
+  // GLOBAL BOOKING EVENT
+  // =========================================
+
+  const addNotification = (data = {}) => {
+    const message =
+      data.message ||
+      (data.type === "cancelled"
+        ? "Your booking was cancelled"
+        : data.type === "rescheduled"
+          ? "Your booking was rescheduled"
+          : "Your booking has been updated");
+
+    setNotifications((prev) => [
+      {
+        message,
+        time: new Date().toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      },
+      ...prev,
+    ]);
+  };
+
   useEffect(() => {
     const handler = (event) => {
-      const data = event.detail;
-      console.log("🔔 bookingUpdate (navbar via window):", data);
-
-      setNotifications((prev) => [
-        {
-          message:
-            data.message ||
-            (data.type === "cancelled"
-              ? "Your booking was cancelled"
-              : data.type === "rescheduled"
-                ? "Your booking was rescheduled"
-                : "Booking updated"),
-          time: new Date().toLocaleTimeString(),
-        },
-        ...prev,
-      ]);
+      addNotification(event.detail || {});
     };
 
     window.addEventListener("bb-booking-update", handler);
-    return () => window.removeEventListener("bb-booking-update", handler);
+
+    return () => {
+      window.removeEventListener("bb-booking-update", handler);
+    };
   }, []);
+
+  // =========================================
+  // CLOSE DROPDOWNS ON OUTSIDE CLICK
+  // =========================================
+
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (!event.target.closest(".profile-dropdown")) {
+        setIsProfileOpen(false);
+      }
+
+      if (!event.target.closest(".notification-dropdown")) {
+        setShowNotifications(false);
+      }
+    };
+
+    document.addEventListener("click", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("click", handleClickOutside);
+    };
+  }, []);
+
+  // Close mobile menu on route change
+  useEffect(() => {
+    setIsMenuOpen(false);
+    setIsProfileOpen(false);
+    setShowNotifications(false);
+  }, [pathname]);
+
+  // =========================================
+  // HANDLERS
+  // =========================================
 
   const handleLogout = () => {
     try {
@@ -123,10 +162,14 @@ export function Navbar() {
       localStorage.removeItem("userEmail");
       localStorage.removeItem("userId");
       localStorage.removeItem("userRole");
+
       setIsAuthenticated(false);
       setUserName("");
+      setUserAvatar(null);
       setIsMenuOpen(false);
       setIsProfileOpen(false);
+      setShowNotifications(false);
+
       router.push("https://barber-book-dev.vercel.app/");
     } catch (error) {
       console.error("Error during logout:", error);
@@ -138,300 +181,603 @@ export function Navbar() {
     router.push("/auth/login");
   };
 
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (!e.target.closest(".profile-dropdown")) {
-        setIsProfileOpen(false);
-      }
-      if (!e.target.closest(".notification-dropdown")) {
-        setShowNotifications(false);
-      }
-    };
+  const isActive = (href) => {
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
 
-    document.addEventListener("click", handleClickOutside);
-    return () => document.removeEventListener("click", handleClickOutside);
-  }, []);
+  // =========================================
+  // NOTIFICATION COMPONENT
+  // =========================================
+
+  const NotificationList = () => (
+    <div className="w-full">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#67DCE5]/15 bg-[#67DCE5]/[0.08]">
+            <Bell size={15} className="text-[#67DCE5]" />
+          </div>
+
+          <div>
+            <p className="text-sm font-semibold tracking-wide text-[#F1EFE9]">
+              Notifications
+            </p>
+            <p className="text-[11px] text-white/40">
+              Your latest updates
+            </p>
+          </div>
+        </div>
+
+        <span className="rounded-full border border-[#67DCE5]/20 bg-[#67DCE5]/10 px-2.5 py-1 text-[10px] font-semibold text-[#67DCE5]">
+          {notifications.length} NEW
+        </span>
+      </div>
+
+      {/* Notification items */}
+      <div className="max-h-72 overflow-y-auto">
+        {notifications.length === 0 ? (
+          <div className="flex flex-col items-center justify-center px-5 py-10 text-center">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-white/[0.07] bg-white/[0.03]">
+              <AlertCircle size={21} className="text-white/30" />
+            </div>
+
+            <p className="text-sm font-medium text-white/75">
+              All caught up
+            </p>
+
+            <p className="mt-1 text-xs text-white/35">
+              No new notifications at the moment.
+            </p>
+          </div>
+        ) : (
+          notifications.map((notification, index) => (
+            <div
+              key={`${notification.time}-${index}`}
+              className="group flex gap-3 border-b border-white/[0.05] px-5 py-4 transition-colors last:border-0 hover:bg-white/[0.035]"
+            >
+              <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#67DCE5]/[0.08]">
+                <Bell size={14} className="text-[#67DCE5]" />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] leading-relaxed text-white/80">
+                  {notification.message}
+                </p>
+
+                <p className="mt-1.5 text-[10px] text-white/35">
+                  {notification.time}
+                </p>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+    </div>
+  );
+
+  // =========================================
+  // LOADING STATE
+  // =========================================
 
   if (isLoading) {
     return (
-      <nav className="bg-linear-to-r from-gray-900 via-gray-950 to-black text-gray-200 shadow-2xl sticky top-0 z-50 border-b border-gray-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <Link href="/" className="flex items-center space-x-2 group">
-              <div className="p-2 bg-teal-500/20 rounded-lg group-hover:bg-teal-500/30 transition">
-                <Scissors className="h-6 w-6 text-teal-400" />
-              </div>
-              <span className="text-white font-bold text-lg hidden sm:block">
-                BarberBook
-              </span>
-            </Link>
-          </div>
+      <nav className="sticky top-0 z-50 border-b border-white/[0.07] bg-[#08090A]/95 backdrop-blur-xl">
+        <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between px-5 sm:px-8 lg:px-10">
+          <Link href="/" className="flex items-center gap-2.5">
+            <Image
+              src="/barberbook-logo.png"
+              alt="BarberBook"
+              width={38}
+              height={38}
+              priority
+              className="object-contain"
+            />
+
+            <span className="text-lg font-bold tracking-tight text-white">
+              Barber<span className="text-[#67DCE5]">Book</span>
+            </span>
+          </Link>
+
+          <div className="h-9 w-9 animate-pulse rounded-full bg-white/[0.07]" />
         </div>
       </nav>
     );
   }
 
+  // =========================================
+  // MAIN NAVBAR
+  // =========================================
+
   return (
-    <nav className="bg-linear-to-r from-gray-900 via-gray-950 to-black text-gray-200 shadow-2xl sticky top-0 z-50 border-b border-gray-800/50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <Link href="/" className="flex items-center space-x-2 group shrink-0">
-            <Image
-              src="/barberbook-logo.png"
-              alt="BarberBook Logo"
-              width={40}
-              height={40}
-              className="object-contain transition-transform duration-300 group-hover:scale-110"
-              priority
-            />
-            <span className="text-white font-bold text-lg hidden sm:block group-hover:text-teal-400 transition">
-              BarberBook
-            </span>
+    <nav className="sticky top-0 z-50 w-full border-b border-white/[0.07] bg-[#08090A]/100 text-[#F1EFE9] shadow-[0_8px_30px_rgba(0,0,0,0.18)] backdrop-blur-2xl">
+
+      {/* =====================================
+          DESKTOP NAVBAR
+      ===================================== */}
+
+      <div className="mx-auto max-w-7xl px-5 sm:px-8 lg:px-10">
+        <div className="flex h-[76px] items-center justify-between gap-6">
+
+          {/* LOGO */}
+
+          <Link
+            href="/"
+            className="group flex shrink-0 items-center gap-2.5"
+          >
+            <div className="relative flex h-10 w-10 items-center justify-center">
+              <Image
+                src="/barberbook-logo.png"
+                alt="BarberBook Logo"
+                width={40}
+                height={40}
+                priority
+                className="object-contain transition-transform duration-500 group-hover:rotate-[-8deg] group-hover:scale-105"
+              />
+            </div>
+
+            <div className="flex flex-col">
+              <span className="text-[19px] font-bold leading-none tracking-[-0.7px] text-[#F1EFE9]">
+                Barber<span className="text-[#67DCE5]">Book</span>
+              </span>
+
+              <span className="mt-1 text-[8px] font-medium uppercase tracking-[2.8px] text-white/35">
+                The Art of Grooming
+              </span>
+            </div>
           </Link>
 
-          {/* Desktop links */}
-          <div className="hidden lg:flex items-center space-x-1">
-            {navLinks.map((link) => (
-              <Link key={link.name} href={link.href}>
-                <span className="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-teal-400 hover:bg-gray-800/50 transition duration-300 ease-in-out cursor-pointer">
+          {/* DESKTOP LINKS */}
+
+          <div className="hidden items-center gap-1 lg:flex">
+            {navLinks.map((link) => {
+              const active = isActive(link.href);
+
+              return (
+                <Link
+                  key={link.name}
+                  href={link.href}
+                  className={`group relative flex h-10 items-center px-3.5 text-[13px] font-medium tracking-wide transition-colors duration-300 ${
+                    active
+                      ? "text-[#67DCE5]"
+                      : "text-white/60 hover:text-[#F1EFE9]"
+                  }`}
+                >
                   {link.name}
-                </span>
-              </Link>
-            ))}
+
+                  <span
+                    className={`absolute bottom-[3px] left-3.5 right-3.5 h-px origin-left bg-[#67DCE5] transition-transform duration-300 ${
+                      active
+                        ? "scale-x-100"
+                        : "scale-x-0 group-hover:scale-x-100"
+                    }`}
+                  />
+                </Link>
+              );
+            })}
           </div>
 
-          {/* Desktop auth */}
-          <div className="hidden md:flex items-center space-x-2">
+          {/* DESKTOP ACTIONS */}
+
+          <div className="hidden shrink-0 items-center gap-4 lg:flex">
+
             {isAuthenticated ? (
               <>
-                {/* <Link href="/payment">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-gray-300 hover:text-teal-400 hover:bg-gray-800/50 transition duration-300 cursor-pointer"
-                  >
-                    <Wallet className="w-4 h-4 mr-2" />
-                    <span className="hidden sm:inline">Wallet</span>
-                  </Button>
-                </Link> */}
+                {/* NOTIFICATIONS */}
 
-                {/* Notification bell */}
-                <div
-                  className="relative cursor-pointer mr-3 notification-dropdown"
-                  onClick={() => setShowNotifications((prev) => !prev)}
-                >
-                  <Bell className="w-6 h-6 text-cyan-400" />
-                  {notifications.length > 0 && (
-                    <span className="absolute -top-1 -right-2 bg-red-500 text-white text-xs font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                      {notifications.length}
-                    </span>
-                  )}
+                <div className="notification-dropdown relative">
+                  <button
+                    type="button"
+                    aria-label="Notifications"
+                    aria-expanded={showNotifications}
+                    aria-haspopup="true"
+                    onClick={() =>
+                      setShowNotifications((prev) => !prev)
+                    }
+                    className={`relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border transition-all duration-300 ${
+                      showNotifications
+                        ? "border-[#67DCE5]/30 bg-[#67DCE5]/10"
+                        : "border-transparent hover:border-white/10 hover:bg-white/[0.05]"
+                    }`}
+                  >
+                    <Bell
+                      size={19}
+                      className={
+                        showNotifications
+                          ? "text-[#67DCE5]"
+                          : "text-white/65"
+                      }
+                    />
+
+                    {notifications.length > 0 && (
+                      <span className="absolute right-1 top-1 flex h-[15px] min-w-[15px] items-center justify-center rounded-full border-2 border-[#08090A] bg-[#67DCE5] px-1 text-[8px] font-bold text-black">
+                        {notifications.length > 9
+                          ? "9+"
+                          : notifications.length}
+                      </span>
+                    )}
+                  </button>
 
                   {showNotifications && (
-                    <div className="absolute right-0 mt-3 w-72 bg-gray-900 border border-gray-700 rounded-lg shadow-xl z-50">
-                      <div className="p-3 border-b border-gray-700 text-gray-300 font-semibold flex items-center gap-2">
-                        <AlertCircle className="w-4 h-4 text-cyan-400" />
-                        Notifications
-                      </div>
-                      <div className="max-h-64 overflow-y-auto">
-                        {notifications.length === 0 ? (
-                          <div className="p-3 text-sm text-gray-400 text-center">
-                            No notifications
-                          </div>
-                        ) : (
-                          notifications.map((n, i) => (
-                            <div
-                              key={i}
-                              className="p-3 border-b border-gray-800 text-gray-300 text-sm"
-                            >
-                              {n.message}
-                              <div className="text-xs text-gray-500 mt-1">
-                                {n.time}
-                              </div>
-                            </div>
-                          ))
-                        )}
-                      </div>
+                    <div className="dropdown-enter absolute right-0 top-[calc(100%+14px)] z-[60] w-[340px] overflow-hidden rounded-2xl border border-white/[0.09] bg-[#101214] shadow-[0_20px_60px_rgba(0,0,0,0.55)]">
+                      <NotificationList />
                     </div>
                   )}
                 </div>
 
-                {/* Profile dropdown */}
-                {/* <div className="relative profile-dropdown">
-                  <button
-                    onClick={() => setIsProfileOpen(!isProfileOpen)}
-                    className="flex items-center space-x-2 px-3 py-2 rounded-md hover:bg-gray-800/50 transition duration-300 group cursor-pointer"
-                  >
-                    <div className="w-8 h-8 bg-linear-to-br from-teal-400 to-teal-600 rounded-full flex items-center justify-center text-xs font-bold text-black">
-                      {userName.charAt(0).toUpperCase()}
-                    </div>
-                    <span className="text-sm font-medium text-gray-300 hidden sm:block group-hover:text-teal-400">
-                      {userName}
-                    </span>
-                    <ChevronDown
-                      className={`w-4 h-4 text-gray-400 transition duration-300 ${
-                        isProfileOpen ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
+                {/* SEPARATOR */}
 
-                  {isProfileOpen && (
-                    <div className="absolute right-0 mt-2 w-48 bg-gray-900 border border-gray-800 rounded-lg shadow-2xl py-2 animate-fadeIn">
-                      <Link href="/dashboard/customer">
-                        <button className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:text-teal-400 hover:bg-gray-800/50 flex items-center space-x-2 transition cursor-pointer">
-                          <User className="w-4 h-4" />
-                          <span>Dashboard</span>
-                        </button>
-                      </Link>
-                      <button
-                        onClick={handleLogout}
-                        className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:text-red-400 hover:bg-gray-800/50 flex items-center space-x-2 transition border-t border-gray-800 cursor-pointer"
-                      >
-                        <LogOut className="w-4 h-4" />
-                        <span>Sign Out</span>
-                      </button>
-                    </div>
-                  )}
-                </div> */}
-                <div className="relative profile-dropdown">
+                <div className="h-7 w-px bg-white/[0.10]" />
+
+                {/* PROFILE */}
+
+                <div className="profile-dropdown relative">
                   <button
-                    onClick={() => setIsProfileOpen(!isProfileOpen)}
-                    className="flex items-center space-x-2 px-3 py-2 rounded-md hover:bg-gray-800/50 transition duration-300 group cursor-pointer"
+                    type="button"
+                    aria-expanded={isProfileOpen}
+                    aria-haspopup="true"
+                    onClick={() =>
+                      setIsProfileOpen((prev) => !prev)
+                    }
+                    className={`group flex cursor-pointer items-center gap-2.5 rounded-full border py-1.5 pl-1.5 pr-3 transition-all duration-300 ${
+                      isProfileOpen
+                        ? "border-white/[0.13] bg-white/[0.06]"
+                        : "border-transparent hover:border-white/[0.08] hover:bg-white/[0.04]"
+                    }`}
                   >
-                    <div className="w-8 h-8 rounded-full overflow-hidden bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center text-xs font-bold text-black">
+                    <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full border border-[#67DCE5]/30 bg-[#67DCE5]/10 text-xs font-bold text-[#67DCE5]">
                       {userAvatar ? (
                         <img
                           src={userAvatar}
                           alt={userName}
-                          className="w-full h-full object-cover"
+                          className="h-full w-full object-cover"
                         />
                       ) : (
                         userName?.charAt(0).toUpperCase()
                       )}
                     </div>
-                    <span className="text-sm font-medium text-gray-300 hidden sm:block group-hover:text-teal-400">
+
+                    <span className="max-w-[105px] truncate text-[12px] font-medium text-white/80 transition group-hover:text-white">
                       {userName}
                     </span>
+
                     <ChevronDown
-                      className={`w-4 h-4 text-gray-400 transition duration-300 ${
+                      size={14}
+                      className={`text-white/40 transition-transform duration-300 ${
                         isProfileOpen ? "rotate-180" : ""
                       }`}
                     />
                   </button>
 
                   {isProfileOpen && (
-                    <div className="absolute right-0 mt-2 w-48 bg-gray-900 border border-gray-800 rounded-lg shadow-2xl py-2 animate-fadeIn">
-                      <Link href="/dashboard/customer">
-                        <button className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:text-teal-400 hover:bg-gray-800/50 flex items-center space-x-2 transition cursor-pointer">
-                          <User className="w-4 h-4" />
-                          <span>Dashboard</span>
-                        </button>
+                    <div className="dropdown-enter absolute right-0 top-[calc(100%+14px)] z-[60] w-[230px] overflow-hidden rounded-2xl border border-white/[0.09] bg-[#101214] p-2 shadow-[0_20px_60px_rgba(0,0,0,0.55)]">
+
+                      {/* USER INFO */}
+
+                      <div className="mb-2 flex items-center gap-3 border-b border-white/[0.07] px-3 py-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#67DCE5]/30 bg-[#67DCE5]/10 text-sm font-bold text-[#67DCE5]">
+                          {userAvatar ? (
+                            <img
+                              src={userAvatar}
+                              alt={userName}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            userName?.charAt(0).toUpperCase()
+                          )}
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-semibold text-white">
+                            {userName}
+                          </p>
+                          <p className="mt-0.5 text-[10px] uppercase tracking-wider text-white/35">
+                            BarberBook Member
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* DASHBOARD */}
+
+                      <Link
+                        href="/dashboard/customer"
+                        onClick={() => setIsProfileOpen(false)}
+                        className="group flex items-center justify-between rounded-xl px-3 py-2.5 text-[13px] text-white/65 transition-all duration-200 hover:bg-white/[0.05] hover:text-[#67DCE5]"
+                      >
+                        <span className="flex items-center gap-3">
+                          <User size={16} />
+                          Dashboard
+                        </span>
+
+                        <ArrowUpRight
+                          size={14}
+                          className="opacity-0 transition group-hover:opacity-100"
+                        />
                       </Link>
+
+                      {/* LOGOUT */}
+
                       <button
                         onClick={handleLogout}
-                        className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:text-red-400 hover:bg-gray-800/50 flex items-center space-x-2 transition border-t border-gray-800 cursor-pointer"
+                        className="mt-1 flex w-full cursor-pointer items-center gap-3 rounded-xl border-t border-white/[0.07] px-3 py-3 text-left text-[13px] text-white/55 transition-all duration-200 hover:bg-red-500/[0.07] hover:text-red-400"
                       >
-                        <LogOut className="w-4 h-4" />
-                        <span>Sign Out</span>
+                        <LogOut size={16} />
+                        Sign Out
                       </button>
                     </div>
                   )}
                 </div>
               </>
             ) : (
-              <Button
+              <button
                 onClick={handleSignIn}
-                className="bg-linear-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 text-black font-semibold px-6 py-2 rounded-lg shadow-lg hover:shadow-xl transition duration-300 transform hover:scale-105 cursor-pointer"
+                className="group flex h-10 cursor-pointer items-center gap-3 rounded-full bg-[#67DCE5] px-6 text-[12px] font-bold uppercase tracking-[1.2px] text-[#08090A] transition-all duration-300 hover:bg-[#8CE8EE] hover:shadow-[0_5px_25px_rgba(103,220,229,0.12)]"
               >
                 Sign In
-              </Button>
+                <ArrowUpRight
+                  size={15}
+                  className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                />
+              </button>
             )}
           </div>
 
-          {/* Mobile toggle */}
-          <button
-            onClick={() => setIsMenuOpen(!isMenuOpen)}
-            className="md:hidden p-2 rounded-md hover:bg-gray-800/50 transition cursor-pointer"
-          >
-            {isMenuOpen ? (
-              <X className="h-6 w-6 text-teal-400" />
-            ) : (
-              <Menu className="h-6 w-6 text-gray-300" />
+          {/* MOBILE RIGHT ACTIONS */}
+
+          <div className="ml-auto flex items-center gap-2 lg:hidden">
+
+            {isAuthenticated && (
+              <div className="notification-dropdown relative">
+                <button
+                  type="button"
+                  aria-label="Notifications"
+                  aria-expanded={showNotifications}
+                  onClick={() =>
+                    setShowNotifications((prev) => !prev)
+                  }
+                  className="relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/[0.07] bg-white/[0.03] transition hover:bg-white/[0.07]"
+                >
+                  <Bell size={18} className="text-white/75" />
+
+                  {notifications.length > 0 && (
+                    <span className="absolute right-1 top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-[#67DCE5] px-1 text-[8px] font-bold text-black">
+                      {notifications.length > 9
+                        ? "9+"
+                        : notifications.length}
+                    </span>
+                  )}
+                </button>
+
+                {showNotifications && (
+                  <div className="dropdown-enter absolute right-0 top-[calc(100%+12px)] z-[70] w-[min(340px,calc(100vw-32px))] overflow-hidden rounded-2xl border border-white/[0.09] bg-[#101214] shadow-2xl">
+                    <NotificationList />
+                  </div>
+                )}
+              </div>
             )}
-          </button>
+
+            {/* MOBILE MENU BUTTON */}
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsMenuOpen((prev) => !prev);
+                setShowNotifications(false);
+              }}
+              aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isMenuOpen}
+              className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.03] transition-all duration-300 hover:border-[#67DCE5]/30 hover:bg-[#67DCE5]/[0.06]"
+            >
+              {isMenuOpen ? (
+                <X size={20} className="text-[#67DCE5]" />
+              ) : (
+                <Menu size={20} className="text-white/80" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Mobile menu */}
-      {isMenuOpen && (
-        <div className="md:hidden bg-gray-900/95 backdrop-blur-md border-t border-gray-800 shadow-2xl animate-slideDown">
-          <div className="px-2 pt-2 pb-3 space-y-1">
-            {navLinks.map((link) => (
-              <Link
-                key={link.name}
-                href={link.href}
-                onClick={() => setIsMenuOpen(false)}
-              >
-                <span className="block px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:text-teal-400 hover:bg-gray-800 transition cursor-pointer">
-                  {link.name}
-                </span>
-              </Link>
-            ))}
+      {/* =====================================
+          MOBILE NAVIGATION
+      ===================================== */}
 
-            <div className="border-t border-gray-800 pt-3 mt-3 space-y-2">
-              {isAuthenticated ? (
-                <>
-                  <div className="px-3 py-2">
-                    <div className="flex items-center space-x-3 mb-3">
-                      <div className="w-10 h-10 bg-linear-to-br from-teal-400 to-teal-600 rounded-full flex items-center justify-center text-sm font-bold text-black">
-                        {userName.charAt(0).toUpperCase()}
-                      </div>
-                      <span className="text-sm font-medium text-gray-200">
-                        {userName}
+      {isMenuOpen && (
+        <div className="mobile-menu-enter absolute left-0 right-0 top-full z-50 max-h-[calc(100dvh-76px)] overflow-y-auto border-b border-white/[0.08] bg-[#090B0C]/[0.98] shadow-[0_25px_50px_rgba(0,0,0,0.55)] backdrop-blur-2xl lg:hidden">
+
+          <div className="mx-auto max-w-7xl px-5 pb-6 pt-5 sm:px-8">
+
+            {/* MOBILE NAV LINKS */}
+
+            <div className="mb-5">
+              <p className="mb-3 px-3 text-[9px] font-semibold uppercase tracking-[2.5px] text-white/30">
+                Navigation
+              </p>
+
+              <div className="space-y-1">
+                {navLinks.map((link, index) => {
+                  const active = isActive(link.href);
+
+                  return (
+                    <Link
+                      key={link.name}
+                      href={link.href}
+                      onClick={() => setIsMenuOpen(false)}
+                      style={{
+                        animationDelay: `${index * 45}ms`,
+                      }}
+                      className={`mobile-link-enter group flex min-h-[48px] items-center justify-between rounded-xl px-4 text-[14px] font-medium transition-all duration-300 ${
+                        active
+                          ? "bg-[#67DCE5]/[0.07] text-[#67DCE5]"
+                          : "text-white/65 hover:bg-white/[0.04] hover:text-white"
+                      }`}
+                    >
+                      <span className="flex items-center gap-3">
+                        {active && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#67DCE5]" />
+                        )}
+                        {link.name}
                       </span>
-                    </div>
+
+                      <ArrowUpRight
+                        size={15}
+                        className={`transition-all duration-300 ${
+                          active
+                            ? "text-[#67DCE5]"
+                            : "text-white/20 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#67DCE5]"
+                        }`}
+                      />
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* DIVIDER */}
+
+            <div className="mb-5 h-px bg-white/[0.07]" />
+
+            {/* AUTHENTICATED USER */}
+
+            {isAuthenticated ? (
+              <div className="space-y-2">
+
+                {/* USER CARD */}
+
+                <div className="mb-3 flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#67DCE5]/30 bg-[#67DCE5]/10 text-sm font-bold text-[#67DCE5]">
+                    {userAvatar ? (
+                      <img
+                        src={userAvatar}
+                        alt={userName}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      userName?.charAt(0).toUpperCase()
+                    )}
                   </div>
 
-                  <Link
-                    href="/dashboard/customer"
-                    onClick={() => setIsMenuOpen(false)}
-                    className="block"
-                  >
-                    <button className="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:text-teal-400 hover:bg-gray-800 transition flex items-center space-x-2 cursor-pointer">
-                      <User className="w-5 h-5" />
-                      <span>Dashboard</span>
-                    </button>
-                  </Link>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-white">
+                      {userName}
+                    </p>
+                    <p className="mt-1 text-[10px] uppercase tracking-[1.5px] text-white/35">
+                      BarberBook Member
+                    </p>
+                  </div>
 
-                  <button
-                    onClick={() => {
-                      handleLogout();
-                    }}
-                    className="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:text-red-400 hover:bg-gray-800 transition flex items-center space-x-2 border-t border-gray-800 cursor-pointer"
-                  >
-                    <LogOut className="w-5 h-5" />
-                    <span>Sign Out</span>
-                  </button>
-                </>
-              ) : (
-                <button
-                  onClick={handleSignIn}
-                  className="w-full bg-linear-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 text-black font-semibold py-2 rounded-lg shadow-lg transition cursor-pointer"
+                  <Scissors
+                    size={19}
+                    className="text-[#67DCE5]/60"
+                  />
+                </div>
+
+                {/* DASHBOARD */}
+
+                <Link
+                  href="/dashboard/customer"
+                  onClick={() => setIsMenuOpen(false)}
+                  className="flex min-h-12 items-center gap-3 rounded-xl px-4 text-sm text-white/65 transition hover:bg-white/[0.05] hover:text-[#67DCE5]"
                 >
-                  Sign In
+                  <User size={18} />
+                  Dashboard
+                </Link>
+
+                {/* NOTIFICATIONS */}
+
+                <div className="notification-dropdown">
+                  <button
+                    type="button"
+                    aria-expanded={showNotifications}
+                    onClick={() =>
+                      setShowNotifications((prev) => !prev)
+                    }
+                    className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-4 text-sm text-white/65 transition hover:bg-white/[0.05] hover:text-[#67DCE5]"
+                  >
+                    <Bell size={18} />
+
+                    <span>Notifications</span>
+
+                    {notifications.length > 0 && (
+                      <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-[#67DCE5] px-1.5 text-[10px] font-bold text-black">
+                        {notifications.length > 9
+                          ? "9+"
+                          : notifications.length}
+                      </span>
+                    )}
+
+                    <ChevronDown
+                      size={15}
+                      className={`ml-auto transition-transform ${
+                        showNotifications ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {showNotifications && (
+                    <div className="mx-1 mt-2 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#101214]">
+                      <NotificationList />
+                    </div>
+                  )}
+                </div>
+
+                {/* LOGOUT */}
+
+                <button
+                  onClick={handleLogout}
+                  className="mt-3 flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl border border-red-400/10 bg-red-400/[0.04] px-4 text-sm font-medium text-red-400 transition hover:bg-red-400/[0.09]"
+                >
+                  <LogOut size={18} />
+                  Sign Out
                 </button>
-              )}
+              </div>
+            ) : (
+              <button
+                onClick={handleSignIn}
+                className="group flex h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#67DCE5] text-sm font-bold uppercase tracking-[1.2px] text-[#08090A] transition-all duration-300 hover:bg-[#8CE8EE]"
+              >
+                Sign In
+                <ArrowUpRight
+                  size={17}
+                  className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                />
+              </button>
+            )}
+
+            {/* MOBILE FOOTER */}
+
+            <div className="mt-6 flex items-center justify-between border-t border-white/[0.06] pt-4">
+              <span className="text-[9px] font-medium uppercase tracking-[2px] text-white/25">
+                The Art of Grooming
+              </span>
+
+              <span className="text-[10px] font-medium text-[#67DCE5]/50">
+                BarberBook ©
+              </span>
             </div>
           </div>
         </div>
       )}
 
+      {/* =====================================
+          ANIMATIONS
+      ===================================== */}
+
       <style jsx>{`
-        @keyframes slideDown {
+        @keyframes dropdownEnter {
           from {
             opacity: 0;
-            transform: translateY(-10px);
+            transform: translateY(-8px) scale(0.98);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+          }
+        }
+
+        @keyframes mobileMenuEnter {
+          from {
+            opacity: 0;
+            transform: translateY(-8px);
           }
           to {
             opacity: 1;
@@ -439,10 +785,10 @@ export function Navbar() {
           }
         }
 
-        @keyframes fadeIn {
+        @keyframes mobileLinkEnter {
           from {
             opacity: 0;
-            transform: translateY(-5px);
+            transform: translateY(8px);
           }
           to {
             opacity: 1;
@@ -450,415 +796,27 @@ export function Navbar() {
           }
         }
 
-        .animate-slideDown {
-          animation: slideDown 0.3s ease-out forwards;
+        .dropdown-enter {
+          animation: dropdownEnter 0.22s ease-out both;
+          transform-origin: top right;
         }
 
-        .animate-fadeIn {
-          animation: fadeIn 0.2s ease-out forwards;
+        .mobile-menu-enter {
+          animation: mobileMenuEnter 0.25s ease-out both;
+        }
+
+        .mobile-link-enter {
+          animation: mobileLinkEnter 0.35s ease-out both;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .dropdown-enter,
+          .mobile-menu-enter,
+          .mobile-link-enter {
+            animation: none;
+          }
         }
       `}</style>
     </nav>
   );
 }
-
-// "use client";
-
-// import { useEffect, useState } from "react";
-// import Link from "next/link";
-// import Image from "next/image";
-// import { useRouter } from "next/navigation";
-// import { Button } from "@/components/ui/button";
-// import {
-//   Menu,
-//   X,
-//   Scissors,
-//   Wallet,
-//   User,
-//   LogOut,
-//   ChevronDown,
-//   Bell
-// } from "lucide-react";
-// import {io} from "socket.io-client";
-
-// export function Navbar() {
-//   const [isMenuOpen, setIsMenuOpen] = useState(false);
-//   const [isProfileOpen, setIsProfileOpen] = useState(false);
-//   const [isAuthenticated, setIsAuthenticated] = useState(false);
-//   const [isLoading, setIsLoading] = useState(true);
-//   const [userName, setUserName] = useState("");
-// const [notifications, setNotifications] = useState([]);
-// const [showNotifications, setShowNotifications] = useState(false);
-
-//   const router = useRouter();
-
-//   const navLinks = [
-//     { name: "Services", href: "/services" },
-//     { name: "About", href: "/about" },
-//     { name: "Contact", href: "/contact" },
-//     { name: "Bookings", href: "/my-booking" },
-//   ];
-
-//   // 🔹 Load login state from localStorage on mount
-//   useEffect(() => {
-//     try {
-//       const token = localStorage.getItem("token");
-//       const userNameStored = localStorage.getItem("userName");
-//       setIsAuthenticated(!!token);
-//       setUserName(userNameStored || "User");
-//     } catch (error) {
-//       console.error("Error reading from localStorage:", error);
-//     } finally {
-//       setIsLoading(false);
-//     }
-//   }, []);
-
-// // 🔹 Setup Socket.IO for notifications
-
-//   useEffect(() => {
-//   const userId = localStorage.getItem("userId");
-//   if (!userId) return;  // Only users get notifications
-
-//   const socket = io("http://localhost:5000");
-
-//   // User joins private room
-//   socket.emit("joinUserRoom", userId);
-
-//   // Listen for booking update
-//   socket.on("bookingUpdate", (data) => {
-//     setNotifications((prev) => [
-//       {
-//         message: data.message,
-//         time: new Date().toLocaleTimeString(),
-//       },
-//       ...prev,
-//     ]);
-//   });
-
-//   return () => socket.disconnect();
-// }, [isAuthenticated]);
-
-//   // 🔹 Handle logout
-//   const handleLogout = () => {
-//     try {
-//       localStorage.removeItem("token");
-//       localStorage.removeItem("userName");
-//       localStorage.removeItem("userEmail");
-//       localStorage.removeItem("userId");
-//       localStorage.removeItem("userRole");
-
-//       setIsAuthenticated(false);
-//       setUserName("");
-//       setIsMenuOpen(false);
-//       setIsProfileOpen(false);
-//       router.push("http://localhost:3000");
-//     } catch (error) {
-//       console.error("Error during logout:", error);
-//     }
-//   };
-
-//   // 🔹 Handle Sign In Navigation
-//   const handleSignIn = () => {
-//     setIsMenuOpen(false);
-//     router.push("/auth/login");
-//   };
-
-//   // 🔹 Close dropdowns when clicking outside
-//   useEffect(() => {
-//     const handleClickOutside = (e) => {
-//       if (!e.target.closest(".profile-dropdown")) {
-//         setIsProfileOpen(false);
-//       }
-//     };
-
-//     document.addEventListener("click", handleClickOutside);
-//     return () => document.removeEventListener("click", handleClickOutside);
-//   }, []);
-
-//   if (isLoading) {
-//     return (
-//       <nav className="bg-linear-to-r from-gray-900 via-gray-950 to-black text-gray-200 shadow-2xl sticky top-0 z-50 border-b border-gray-800">
-//         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-//           <div className="flex justify-between items-center h-16">
-//             <Link href="/" className="flex items-center space-x-2 group">
-//               <div className="p-2 bg-teal-500/20 rounded-lg group-hover:bg-teal-500/30 transition">
-//                 <Scissors className="h-6 w-6 text-teal-400" />
-//               </div>
-//               <span className="text-white font-bold text-lg hidden sm:block">
-//                 BarberBook
-//               </span>
-//             </Link>
-//           </div>
-//         </div>
-//       </nav>
-//     );
-//   }
-
-//   return (
-//     <nav className="bg-linear-to-r from-gray-900 via-gray-950 to-black text-gray-200 shadow-2xl sticky top-0 z-50 border-b border-gray-800/50">
-//       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-//         <div className="flex justify-between items-center h-16">
-//           {/* 🔹 Logo */}
-//        <Link
-//   href="/"
-//   className="flex items-center space-x-2 group shrink-0"
-// >
-//   <Image
-//     src="/barberbook-logo.png"
-//     alt="BarberBook Logo"
-//     width={40}
-//     height={40}
-//     className="object-contain transition-transform duration-300 group-hover:scale-110"
-//     priority
-//   />
-//   <span className="text-white font-bold text-lg hidden sm:block group-hover:text-teal-400 transition">
-//     BarberBook
-//   </span>
-// </Link>
-
-//           {/* 🔹 Desktop Navigation Menu */}
-//           <div className="hidden lg:flex items-center space-x-1">
-//             {navLinks.map((link) => (
-//               <Link key={link.name} href={link.href}>
-//                 <span className="px-3 py-2 rounded-md text-sm font-medium text-gray-300 hover:text-teal-400 hover:bg-gray-800/50 transition duration-300 ease-in-out cursor-pointer">
-//                   {link.name}
-//                 </span>
-//               </Link>
-//             ))}
-//           </div>
-
-//           {/* 🔹 Desktop Auth Section */}
-//           <div className="hidden md:flex items-center space-x-2">
-//             {isAuthenticated ? (
-//               <>
-//                 {/* Wallet Button */}
-//                 <Link href="/payment">
-//                   <Button
-//                     variant="ghost"
-//                     size="sm"
-//                     className="text-gray-300 hover:text-teal-400 hover:bg-gray-800/50 transition duration-300 cursor-pointer"
-//                   >
-//                     <Wallet className="w-4 h-4 mr-2" />
-//                     <span className="hidden sm:inline">Wallet</span>
-//                   </Button>
-//                 </Link>
-
-//           {/* 🔔 Notification Bell */}
-// <div
-//   className="relative cursor-pointer mr-3"
-//   onClick={() => setShowNotifications(!showNotifications)}
-// >
-//   <Bell className="w-6 h-6 text-cyan-400" />
-
-//   {notifications.length > 0 && (
-//     <span className="absolute -top-1 -right-2 bg-red-500 text-white text-xs font-bold rounded-full w-4 h-4 flex items-center justify-center">
-//       {notifications.length}
-//     </span>
-//   )}
-
-//   {/* Notification Dropdown */}
-//   {showNotifications && (
-//     <div className="absolute right-0 mt-3 w-72 bg-gray-900 border border-gray-700 rounded-lg shadow-xl z-50">
-//       <div className="p-3 border-b border-gray-700 text-gray-300 font-semibold">
-//         Notifications
-//       </div>
-
-//       <div className="max-h-64 overflow-y-auto">
-//         {notifications.length === 0 ? (
-//           <div className="p-3 text-sm text-gray-400 text-center">
-//             No notifications
-//           </div>
-//         ) : (
-//           notifications.map((n, i) => (
-//             <div
-//               key={i}
-//               className="p-3 border-b border-gray-800 text-gray-300 text-sm"
-//             >
-//               {n.message}
-//               <div className="text-xs text-gray-500 mt-1">{n.time}</div>
-//             </div>
-//           ))
-//         )}
-//       </div>
-//     </div>
-//   )}
-// </div>
-
-//                 {/* Profile Dropdown */}
-//                 <div className="relative profile-dropdown">
-//                   <button
-//                     onClick={() => setIsProfileOpen(!isProfileOpen)}
-//                     className="flex items-center space-x-2 px-3 py-2 rounded-md hover:bg-gray-800/50 transition duration-300 group cursor-pointer"
-//                   >
-//                     <div className="w-8 h-8 bg-linear-to-br from-teal-400 to-teal-600 rounded-full flex items-center justify-center text-xs font-bold text-black">
-//                       {userName.charAt(0).toUpperCase()}
-//                     </div>
-//                     <span className="text-sm font-medium text-gray-300 hidden sm:block group-hover:text-teal-400">
-//                       {userName}
-//                     </span>
-//                     <ChevronDown
-//                       className={`w-4 h-4 text-gray-400 transition duration-300 ${isProfileOpen ? "rotate-180" : ""
-//                         }`}
-//                     />
-//                   </button>
-
-//                   {/* Dropdown Menu */}
-//                   {isProfileOpen && (
-//                     <div className="absolute right-0 mt-2 w-48 bg-gray-900 border border-gray-800 rounded-lg shadow-2xl py-2 animate-fadeIn">
-//                       <Link href="/dashboard/customer">
-//                         <button className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:text-teal-400 hover:bg-gray-800/50 flex items-center space-x-2 transition cursor-pointer">
-//                           <User className="w-4 h-4" />
-//                           <span>Dashboard</span>
-//                         </button>
-//                       </Link>
-//                       <button
-//                         onClick={handleLogout}
-//                         className="w-full text-left px-4 py-2 text-sm text-gray-300 hover:text-red-400 hover:bg-gray-800/50 flex items-center space-x-2 transition border-t border-gray-800 cursor-pointer"
-//                       >
-//                         <LogOut className="w-4 h-4" />
-//                         <span>Sign Out</span>
-//                       </button>
-//                     </div>
-//                   )}
-//                 </div>
-//               </>
-//             ) : (
-//               <Button
-//                 onClick={handleSignIn}
-//                 className="bg-linear-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 text-black font-semibold px-6 py-2 rounded-lg shadow-lg hover:shadow-xl transition duration-300 transform hover:scale-105 cursor-pointer"
-//               >
-//                 Sign In
-//               </Button>
-//             )}
-//           </div>
-
-//           {/* 🔹 Mobile Menu Toggle */}
-//           <button
-//             onClick={() => setIsMenuOpen(!isMenuOpen)}
-//             className="md:hidden p-2 rounded-md hover:bg-gray-800/50 transition cursor-pointer"
-//           >
-//             {isMenuOpen ? (
-//               <X className="h-6 w-6 text-teal-400" />
-//             ) : (
-//               <Menu className="h-6 w-6 text-gray-300" />
-//             )}
-//           </button>
-//         </div>
-//       </div>
-
-//       {/* 🔹 Mobile Menu */}
-//       {isMenuOpen && (
-//         <div className="md:hidden bg-gray-900/95 backdrop-blur-md border-t border-gray-800 shadow-2xl animate-slideDown">
-//           <div className="px-2 pt-2 pb-3 space-y-1">
-//             {/* Mobile Navigation Links */}
-//             {navLinks.map((link) => (
-//               <Link
-//                 key={link.name}
-//                 href={link.href}
-//                 onClick={() => setIsMenuOpen(false)}
-//               >
-//                 <span className="block px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:text-teal-400 hover:bg-gray-800 transition cursor-pointer">
-//                   {link.name}
-//                 </span>
-//               </Link>
-//             ))}
-
-//             {/* Mobile Auth Section */}
-//             <div className="border-t border-gray-800 pt-3 mt-3 space-y-2">
-//               {isAuthenticated ? (
-//                 <>
-//                   {/* User Profile Card */}
-//                   <div className="px-3 py-2">
-//                     <div className="flex items-center space-x-3 mb-3">
-//                       <div className="w-10 h-10 bg-linear-to-br from-teal-400 to-teal-600 rounded-full flex items-center justify-center text-sm font-bold text-black">
-//                         {userName.charAt(0).toUpperCase()}
-//                       </div>
-//                       <span className="text-sm font-medium text-gray-200">
-//                         {userName}
-//                       </span>
-//                     </div>
-//                   </div>
-
-//                   {/* Wallet Link */}
-//                   {/* <Link
-//                     href="/payment"
-//                     onClick={() => setIsMenuOpen(false)}
-//                     className="block"
-//                   >
-//                     <button className="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:text-teal-400 hover:bg-gray-800 transition flex items-center space-x-2 cursor-pointer">
-//                       <Wallet className="w-5 h-5" />
-//                       <span>Wallet</span>
-//                     </button>
-//                   </Link> */}
-
-//                   {/* Dashboard Link */}
-//                   <Link
-//                     href="/dashboard/customer"
-//                     onClick={() => setIsMenuOpen(false)}
-//                     className="block"
-//                   >
-//                     <button className="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:text-teal-400 hover:bg-gray-800 transition flex items-center space-x-2 cursor-pointer">
-//                       <User className="w-5 h-5" />
-//                       <span>Dashboard</span>
-//                     </button>
-//                   </Link>
-
-//                   {/* Sign Out Button */}
-//                   <button
-//                     onClick={() => {
-//                       handleLogout();
-//                     }}
-//                     className="w-full text-left px-3 py-2 rounded-md text-base font-medium text-gray-300 hover:text-red-400 hover:bg-gray-800 transition flex items-center space-x-2 border-t border-gray-800 cursor-pointer"
-//                   >
-//                     <LogOut className="w-5 h-5" />
-//                     <span>Sign Out</span>
-//                   </button>
-//                 </>
-//               ) : (
-//                 <button
-//                   onClick={handleSignIn}
-//                   className="w-full bg-linear-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 text-black font-semibold py-2 rounded-lg shadow-lg transition cursor-pointer"
-//                 >
-//                   Sign In
-//                 </button>
-//               )}
-//             </div>
-//           </div>
-//         </div>
-//       )}
-
-//       {/* 🔹 Animations */}
-//       <style jsx>{`
-//         @keyframes slideDown {
-//           from {
-//             opacity: 0;
-//             transform: translateY(-10px);
-//           }
-//           to {
-//             opacity: 1;
-//             transform: translateY(0);
-//           }
-//         }
-
-//         @keyframes fadeIn {
-//           from {
-//             opacity: 0;
-//             transform: translateY(-5px);
-//           }
-//           to {
-//             opacity: 1;
-//             transform: translateY(0);
-//           }
-//         }
-
-//         .animate-slideDown {
-//           animation: slideDown 0.3s ease-out forwards;
-//         }
-
-//         .animate-fadeIn {
-//           animation: fadeIn 0.2s ease-out forwards;
-//         }
-//       `}</style>
-//     </nav>
-//   );
-// }

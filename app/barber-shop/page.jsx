@@ -69,30 +69,37 @@ export default function BarberDashboardPage() {
   }, [barberId, router]);
 
   // socket notifications
-  // useEffect(() => {
-  //   if (!barberId) return;
+  useEffect(() => {
+    if (!barberId) return;
 
-  //   const socket = io(`${process.env.NEXT_PUBLIC_API_URL}`, {
-  //     transports: ["websocket"],
-  //     withCredentials: true,
-  //   });
+    const socket = io(`${process.env.NEXT_PUBLIC_API_URL}`, {
+      transports: ["websocket"],
+      withCredentials: true,
+    });
 
-  //   socket.on("connect", () => {
-  //     socket.emit("joinBarberRoom", barberId);
-  //   });
+    socket.on("connect", () => {
+      socket.emit("joinBarberRoom", barberId);
+    });
 
-  //   socket.on("newBooking", (data) => {
-  //     setNotifications((prev) => [
-  //       {
-  //         message: `New booking at ${data.shopName} for ${data.service}`,
-  //         time: new Date().toLocaleTimeString(),
-  //       },
-  //       ...prev,
-  //     ]);
-  //   });
+    socket.on("bookingUpdate", (data) => {
+      console.log("BOOKING UPDATE RECEIVED:", data);
 
-  //   return () => socket.disconnect();
-  // }, [barberId]);
+      setNotifications((prev) => [
+        {
+          message:
+            data.message ||
+            `New booking received from ${data.customerName || "customer"}`,
+
+          time: new Date().toLocaleTimeString(),
+        },
+        ...prev,
+      ]);
+
+      showToast("🔔 New booking received!");
+    });
+
+    return () => socket.disconnect();
+  }, [barberId]);
 
   // cursor glow
   useEffect(() => {
@@ -154,7 +161,7 @@ export default function BarberDashboardPage() {
       );
 
       console.log(res);
-      
+
       setBookingResult(res.data.data);
     } catch (err) {
       setBookingResult(null);

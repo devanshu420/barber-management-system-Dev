@@ -1,160 +1,204 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import React from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 
-// Scroll Fade Component
-const ScrollFade = ({ children, className = "", delay = 0 }) => {
-  const ref = useRef(null);
-  const [visible, setVisible] = useState(false);
+const features = [
+  {
+    number: "01",
+    title: "Personalized Experience",
+    description:
+      "Every client gets tailored grooming recommendations and barber matches based on their style and preferences.",
+  },
+  {
+    number: "02",
+    title: "Seamless Digital Booking",
+    description:
+      "From choosing your barber to paying online, our system makes the entire process smooth, fast, and stress-free.",
+  },
+  {
+    number: "03",
+    title: "Professional & Verified Barbers",
+    description:
+      "All barbers are skilled, background-checked, and committed to delivering premium grooming services every time.",
+  },
+];
 
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setTimeout(() => setVisible(true), delay);
-          observer.unobserve(ref.current);
-        }
-      },
-      { threshold: 0.1 },
-    );
-
-    if (ref.current) observer.observe(ref.current);
-    return () => observer.disconnect();
-  }, [delay]);
-
-  return (
-    <div
-      ref={ref}
-      className={`${className} transition-all duration-700 ease-out transform ${
-        visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-10"
-      }`}
-    >
-      {children}
-    </div>
-  );
+const fadeUp = {
+  hidden: { opacity: 0, y: 26 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.7,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  },
 };
 
 const Quality = () => {
-  const features = [
-    {
-      number: "01",
-      title: "Personalized Experience",
-      description:
-        "Every client gets tailored grooming recommendations and barber matches based on their style and preferences.",
-    },
-    {
-      number: "02",
-      title: "Seamless Digital Booking",
-      description:
-        "From choosing your barber to paying online, our system makes the entire process smooth, fast, and stress-free.",
-    },
-    {
-      number: "03",
-      title: "Professional & Verified Barbers",
-      description:
-        "All barbers are skilled, background-checked, and committed to delivering premium grooming services every time.",
-    },
-  ];
+  const prefersReducedMotion = useReducedMotion();
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-black via-gray-900 to-cyan-950 text-white overflow-hidden flex flex-col items-center justify-center px-6 md:px-16 lg:px-24 py-20">
-      {/* Custom Cursor */}
-
-      {/* Ambient Glows */}
-      <div className="absolute top-0 right-1/4 w-96 h-96 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 left-1/4 w-96 h-96 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/80 to-cyan-950/80 pointer-events-none" />
-
-      <div className="w-full max-w-5xl mx-auto relative z-10">
-        {/* Main Card */}
-        <ScrollFade delay={100} className="w-full">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
-            className="rounded-3xl p-6 sm:p-8 md:p-12 lg:p-16 shadow-2xl overflow-hidden relative bg-gray-900/60 border border-gray-800/50"
-          >
-            {/* Glow effect */}
-            <div className="absolute inset-0 bg-gradient-to-br from-cyan-500/10 via-teal-500/5 to-cyan-500/10 blur-2xl" />
-
-            <div className="relative z-10">
-              <h2 className="text-white font-bold text-2xl sm:text-3xl lg:text-4xl text-center mb-8 sm:mb-12 lg:mb-16">
-                What makes us different
-              </h2>
-
-              {/* Features Row */}
-              <div className="flex flex-col md:flex-row justify-between items-stretch gap-6 sm:gap-8 md:gap-12 mb-8 sm:mb-12">
-                {features.map((feature, idx) => (
-                  <ScrollFade
-                    key={idx}
-                    delay={200 + idx * 200}
-                    className="flex-1"
-                  >
-                    <motion.div
-                      whileHover={{ y: -8 }}
-                      transition={{ duration: 0.3 }}
-                      className="text-center h-full p-4 sm:p-6 rounded-xl bg-gray-900/40 border border-gray-800/50 hover:border-cyan-500/40 hover:bg-gray-900/60 transition-all duration-300 group"
-                    >
-                      <div className="flex justify-center mb-4 sm:mb-6">
-                        <span className="w-12 h-12 sm:w-16 sm:h-16 flex items-center justify-center border-2 border-cyan-400 rounded-full text-cyan-400 font-bold text-lg sm:text-2xl bg-cyan-400/10">
-                          {feature.number}
-                        </span>
-                      </div>
-                      <h3 className="text-cyan-300 font-bold text-base sm:text-lg mb-3 sm:mb-4 group-hover:text-cyan-200 transition-colors duration-300">
-                        {feature.title}
-                      </h3>
-                      <p className="text-gray-400 text-sm sm:text-base font-medium leading-relaxed">
-                        {feature.description}
-                      </p>
-                    </motion.div>
-                  </ScrollFade>
-                ))}
-              </div>
-
-              {/* CTA Button */}
-              <ScrollFade delay={800} className="flex justify-center">
-                <motion.button
-                  whileHover={{ scale: 1.05 }}
-                  whileTap={{ scale: 0.95 }}
-                  className="bg-gradient-to-r from-cyan-500 to-teal-500 hover:from-cyan-600 hover:to-teal-600 text-black font-bold text-base sm:text-lg px-6 sm:px-8 lg:px-10 py-3 sm:py-4 rounded-lg shadow-lg hover:shadow-cyan-500/50 transition-all duration-300"
-                >
-                  Start Free Now
-                </motion.button>
-              </ScrollFade>
-            </div>
-          </motion.div>
-        </ScrollFade>
-
-        {/* Bottom Tagline */}
-        <ScrollFade
-          delay={1000}
-          className="mt-12 sm:mt-16 lg:mt-20 text-center"
+    <section
+      id="quality"
+      className="relative w-full overflow-hidden bg-[#08090A] text-[#F5F5F0]"
+    >
+      <div className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-10 lg:py-32">
+        {/* Section header */}
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.25 }}
+          variants={{
+            hidden: {},
+            visible: {
+              transition: {
+                staggerChildren: 0.12,
+              },
+            },
+          }}
+          className="mb-16 max-w-4xl sm:mb-20 lg:mb-28"
         >
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 1 }}
-            className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-teal-300 to-cyan-400 text-2xl sm:text-3xl lg:text-4xl font-bold"
+          <motion.p
+            variants={fadeUp}
+            className="mb-6 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#67DCE5]/80"
           >
-            Change is hard. <br />
-            We make it easy.
-          </motion.div>
-        </ScrollFade>
-      </div>
+            <span className="h-px w-8 bg-[#67DCE5]/60" />
+            The BarberBook Standard
+          </motion.p>
 
-      <style jsx global>{`
-        @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap");
-        * {
-          font-family: "Poppins", sans-serif;
-        }
-        body,
-        .cursor-none,
-        .cursor-none * {
-          cursor: auto !important;
-        }
-      `}</style>
-    </div>
+          <motion.h2
+            variants={fadeUp}
+            className="text-4xl font-bold leading-[1.04] tracking-[-0.03em] text-[#F5F5F0] sm:text-5xl lg:text-7xl"
+          >
+            The Difference Is In
+            <br />
+            The <span className="text-[#67DCE5]">Details.</span>
+          </motion.h2>
+
+          <motion.p
+            variants={fadeUp}
+            className="mt-7 max-w-xl text-base leading-relaxed text-[#929292] sm:text-lg"
+          >
+            A better grooming experience starts with the right people,
+            thoughtful technology, and attention to every detail.
+          </motion.p>
+        </motion.div>
+
+        {/* Editorial feature columns */}
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.2 }}
+          variants={{
+            hidden: {},
+            visible: {
+              transition: {
+                staggerChildren: 0.14,
+              },
+            },
+          }}
+          className="grid grid-cols-1 gap-12 border-t border-white/10 pt-12 sm:gap-10 lg:grid-cols-3 lg:gap-0 lg:pt-16"
+        >
+          {features.map((feature, index) => (
+            <motion.article
+              key={feature.number}
+              variants={fadeUp}
+              whileHover={
+                prefersReducedMotion ? undefined : { y: -6 }
+              }
+              transition={{ duration: 0.35, ease: "easeOut" }}
+              className={`group relative lg:px-10 ${
+                index !== 0 ? "lg:border-l lg:border-white/10" : ""
+              } ${index === 0 ? "lg:pl-0" : ""} ${
+                index === features.length - 1 ? "lg:pr-0" : ""
+              }`}
+            >
+              {/* Large subtle number */}
+              <motion.span
+                initial={
+                  prefersReducedMotion
+                    ? { opacity: 1 }
+                    : { opacity: 0, y: 18 }
+                }
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.4 }}
+                transition={{
+                  duration: 0.7,
+                  delay: 0.1,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="mb-8 block text-6xl font-bold leading-none tracking-[-0.06em] text-white/[0.08] transition-colors duration-500 group-hover:text-white/[0.14] sm:text-7xl lg:text-8xl"
+              >
+                {feature.number}
+              </motion.span>
+
+              {/* Thin separator */}
+              <div className="mb-7 h-px w-10 bg-[#67DCE5]/60 transition-all duration-500 group-hover:w-16" />
+
+              <h3 className="mb-5 max-w-sm text-2xl font-bold leading-tight tracking-[-0.015em] text-[#F5F5F0] sm:text-3xl">
+                {feature.title}
+              </h3>
+
+              <p className="max-w-sm text-sm leading-relaxed text-[#929292] sm:text-base">
+                {feature.description}
+              </p>
+            </motion.article>
+          ))}
+        </motion.div>
+
+        {/* Closing CTA */}
+        <motion.div
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.3 }}
+          variants={{
+            hidden: {},
+            visible: {
+              transition: {
+                staggerChildren: 0.12,
+              },
+            },
+          }}
+          className="mt-20 border-t border-white/10 pt-16 sm:mt-24 sm:pt-20 lg:mt-28 lg:pt-24"
+        >
+          <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <motion.h3
+                variants={fadeUp}
+                className="text-3xl font-bold leading-[1.06] tracking-[-0.025em] text-[#F5F5F0] sm:text-4xl lg:text-5xl"
+              >
+                Change Is Hard.
+                <br />
+                We Make It Easy.
+              </motion.h3>
+
+              <motion.p
+                variants={fadeUp}
+                className="mt-5 max-w-lg text-base leading-relaxed text-[#929292]"
+              >
+                Spend less time managing appointments and more time looking
+                your best.
+              </motion.p>
+            </div>
+
+            <motion.div variants={fadeUp}>
+              <motion.a
+                href="#"
+                whileHover={prefersReducedMotion ? undefined : { y: -2 }}
+                transition={{ duration: 0.25, ease: "easeOut" }}
+                className="group inline-flex items-center gap-3 bg-[#67DCE5] px-7 py-3.5 text-sm font-semibold uppercase tracking-[0.08em] text-[#04191B] transition-colors duration-300 hover:bg-[#8FE7EE]"
+              >
+                Book Your Appointment
+                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+              </motion.a>
+            </motion.div>
+          </div>
+        </motion.div>
+      </div>
+    </section>
   );
 };
 
