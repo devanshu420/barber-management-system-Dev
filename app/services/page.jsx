@@ -1,18 +1,12 @@
+
 "use client";
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Navbar } from "@/components/navbar";
 import { Button } from "@/components/ui/button";
-import {
-  Scissors,
-  Blend,
-  Droplets,
-  Crown,
-  Baby,
-  UserRound,
-  ArrowRight,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -21,7 +15,7 @@ gsap.registerPlugin(ScrollTrigger);
 const services = [
   {
     number: "01",
-    icon: Scissors,
+    image: "/images/services/classic-haircut.jpeg",
     name: "Classic Haircut",
     description: "Traditional men's haircut with styling",
     duration: "Approx. 30–45 mins",
@@ -29,7 +23,7 @@ const services = [
   },
   {
     number: "02",
-    icon: Blend,
+    image: "/images/services/beard-trim.jpeg",
     name: "Beard Trim",
     description: "Professional beard shaping and trimming",
     duration: "Approx. 20–30 mins",
@@ -37,7 +31,7 @@ const services = [
   },
   {
     number: "03",
-    icon: Droplets,
+    image: "/images/services/hair-wash.jpeg",
     name: "Hair Wash & Style",
     description: "Complete wash, cut, and styling service",
     duration: "Approx. 40–55 mins",
@@ -45,7 +39,7 @@ const services = [
   },
   {
     number: "04",
-    icon: Crown,
+    image: "/images/services/package.jpeg",
     name: "Deluxe Package",
     description: "Haircut, beard trim, and hot towel treatment",
     duration: "Approx. 60–75 mins",
@@ -53,7 +47,7 @@ const services = [
   },
   {
     number: "05",
-    icon: Baby,
+    image: "/images/services/kid-haircut.jpeg",
     name: "Kids Haircut",
     description: "Gentle haircut service for children under 12",
     duration: "Approx. 25–35 mins",
@@ -61,7 +55,7 @@ const services = [
   },
   {
     number: "06",
-    icon: UserRound,
+    image: "/images/services/senior-haircut.jpeg",
     name: "Senior Haircut",
     description: "Special pricing for seniors 65+",
     duration: "Approx. 30–40 mins",
@@ -80,7 +74,6 @@ export default function ServicesPage() {
 
   useEffect(() => {
     const page = pageRef.current;
-
     if (!page) return;
 
     const prefersReducedMotion = window.matchMedia(
@@ -108,10 +101,7 @@ export default function ServicesPage() {
           }
         );
 
-        gsap.set(".service-accent", {
-          scaleX: 1,
-        });
-
+        gsap.set(".service-accent", { scaleX: 1 });
         return;
       }
 
@@ -131,30 +121,18 @@ export default function ServicesPage() {
         .fromTo(
           ".services-eyebrow",
           { opacity: 0, y: 18 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.7,
-          }
+          { opacity: 1, y: 0, duration: 0.7 }
         )
         .fromTo(
           ".services-heading-inner",
           { yPercent: 115 },
-          {
-            yPercent: 0,
-            duration: 1,
-            stagger: 0.12,
-          },
+          { yPercent: 0, duration: 1, stagger: 0.12 },
           "-=0.35"
         )
         .fromTo(
           ".services-description",
           { opacity: 0, y: 22 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.75,
-          },
+          { opacity: 1, y: 0, duration: 0.75 },
           "-=0.45"
         );
 
@@ -220,37 +198,23 @@ export default function ServicesPage() {
         .fromTo(
           ".cta-heading-inner",
           { yPercent: 115 },
-          {
-            yPercent: 0,
-            duration: 1,
-            stagger: 0.12,
-          }
+          { yPercent: 0, duration: 1, stagger: 0.12 }
         )
         .fromTo(
           ".cta-description",
           { opacity: 0, y: 22 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.75,
-          },
+          { opacity: 1, y: 0, duration: 0.75 },
           "-=0.45"
         )
         .fromTo(
           ".cta-button",
           { opacity: 0, y: 20 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.7,
-          },
+          { opacity: 1, y: 0, duration: 0.7 },
           "-=0.35"
         );
     }, pageRef);
 
-    return () => {
-      context.revert();
-    };
+    return () => context.revert();
   }, []);
 
   return (
@@ -299,15 +263,17 @@ export default function ServicesPage() {
             </div>
 
             <div className="lg:col-span-4">
-              <div className="relative hidden aspect-[4/5] w-full overflow-hidden border border-white/10 bg-[#0A0C0E] lg:block">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_75%,rgba(103,220,229,0.07),transparent_58%),linear-gradient(145deg,#0B0E10,#07090A)]" />
+              <div className="relative aspect-[4/5] w-full overflow-hidden border border-white/10 bg-[#0A0C0E] lg:block">
+                <Image
+                  src="/images/services/barber-hero.jpg"
+                  alt="Professional barber grooming"
+                  fill
+                  priority
+                  sizes="(min-width: 1024px) 33vw, 100vw"
+                  className="object-cover"
+                />
 
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Scissors
-                    className="h-28 w-28 text-[#67DCE5]/20"
-                    strokeWidth={0.7}
-                  />
-                </div>
+                <div className="absolute inset-0 bg-black/25" />
 
                 <div className="absolute inset-x-6 bottom-6 flex items-center justify-between border-t border-white/10 pt-4">
                   <span className="text-[10px] uppercase tracking-[0.25em] text-[#929292]">
@@ -326,75 +292,74 @@ export default function ServicesPage() {
 
         {/* Services grid */}
         <section
-          aria-labelledby="services-heading"
+          aria-label="Available grooming services"
           className="services-grid grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6"
         >
-          {services.map((service) => {
-            const Icon = service.icon;
-
-            return (
-              <article
-                key={service.name}
-                className="service-card group relative flex h-full flex-col border border-white/10 bg-[#0A0C0E] transition-colors duration-300 hover:-translate-y-1 hover:border-[#67DCE5]/35"
+          {services.map((service) => (
+            <article
+              key={service.name}
+              className="service-card group relative flex h-full flex-col overflow-hidden border border-white/10 bg-[#0A0C0E] transition-all duration-500 hover:-translate-y-1 hover:border-[#67DCE5]/35 hover:shadow-[0_18px_55px_rgba(0,0,0,0.25)]"
+            >
+              {/* Service image */}
+              <div
+                className={`relative flex h-56 shrink-0 items-center justify-center overflow-hidden border-b border-white/10 sm:h-60 lg:h-56 ${visualStyles[service.visualTone]}`}
               >
-                {/* Visual area */}
-                <div
-                  className={`relative h-44 shrink-0 overflow-hidden border-b border-white/10 ${visualStyles[service.visualTone]}`}
-                >
-                  <div className="absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0.04),transparent_60%)]" />
+                <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(145deg,rgba(255,255,255,0.05),transparent_60%)]" />
 
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <Icon
-                      className="service-icon h-16 w-16 text-[#67DCE5]/20 transition-all duration-500 group-hover:-translate-y-1 group-hover:text-[#67DCE5]/40"
-                      strokeWidth={0.7}
-                    />
+                <Image
+                  src={service.image}
+                  alt={service.name}
+                  fill
+                  sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                  className="service-icon object-contain p-5 transition-transform duration-700 ease-out group-hover:scale-105 sm:p-6"
+                />
+
+                <div className="pointer-events-none absolute inset-0 bg-black/10 transition-colors duration-500 group-hover:bg-transparent" />
+
+                <span className="absolute right-5 top-5 z-10 text-3xl font-bold leading-none tracking-[-0.05em] text-white/70">
+                  {service.number}
+                </span>
+
+                <span className="absolute bottom-4 left-5 z-10 text-[10px] uppercase tracking-[0.25em] text-white/70">
+                  BarberBook
+                </span>
+              </div>
+
+              {/* Content */}
+              <div className="flex flex-1 flex-col p-6 sm:p-7">
+                <div className="service-accent mb-5 h-px w-10 origin-left bg-[#67DCE5]/70" />
+
+                <h2 className="mb-3 text-xl font-bold uppercase leading-tight tracking-[-0.02em] text-[#F1EFE9] sm:text-2xl">
+                  {service.name}
+                </h2>
+
+                <p className="mb-8 text-sm leading-relaxed text-[#929292]">
+                  {service.description}
+                </p>
+
+                <div className="mt-auto border-t border-white/10 pt-5">
+                  <div className="mb-5 flex items-center justify-between gap-4">
+                    <span className="text-[11px] uppercase tracking-[0.16em] text-[#929292]">
+                      {service.duration}
+                    </span>
+
+                    <span className="text-[11px] uppercase tracking-[0.16em] text-[#929292]/70">
+                      {service.number}
+                    </span>
                   </div>
 
-                  <span className="absolute right-5 top-5 text-3xl font-bold leading-none tracking-[-0.05em] text-white/10">
-                    {service.number}
-                  </span>
-
-                  <span className="absolute bottom-4 left-5 text-[10px] uppercase tracking-[0.25em] text-[#929292]">
-                    BarberBook
-                  </span>
+                  <Link
+                    href="/booking"
+                    aria-label={`View available slots for ${service.name}`}
+                    className="group/link inline-flex items-center gap-2.5 border-b border-white/15 pb-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#F1EFE9]/85 transition-colors duration-300 hover:border-[#67DCE5]/70 hover:text-[#F1EFE9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67DCE5]/60"
+                  >
+                    View Slots
+                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover/link:translate-x-1 group-hover/link:text-[#67DCE5]" />
+                  </Link>
                 </div>
-
-                {/* Content */}
-                <div className="flex flex-1 flex-col p-6 sm:p-7">
-                  <div className="service-accent mb-5 h-px w-10 origin-left bg-[#67DCE5]/70" />
-
-                  <h2 className="mb-3 text-xl font-bold uppercase leading-tight tracking-[-0.02em] text-[#F1EFE9] sm:text-2xl">
-                    {service.name}
-                  </h2>
-
-                  <p className="mb-8 text-sm leading-relaxed text-[#929292]">
-                    {service.description}
-                  </p>
-
-                  <div className="mt-auto border-t border-white/10 pt-5">
-                    <div className="mb-5 flex items-center justify-between gap-4">
-                      <span className="text-[11px] uppercase tracking-[0.16em] text-[#929292]">
-                        {service.duration}
-                      </span>
-
-                      <span className="text-[11px] uppercase tracking-[0.16em] text-[#929292]/70">
-                        {service.number}
-                      </span>
-                    </div>
-
-                    <Link
-                      href="/booking"
-                      aria-label={`View available slots for ${service.name}`}
-                      className="group/link inline-flex items-center gap-2.5 border-b border-white/15 pb-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-[#F1EFE9]/85 transition-colors duration-300 hover:border-[#67DCE5]/70 hover:text-[#F1EFE9] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#67DCE5]/60"
-                    >
-                      View Slots
-                      <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover/link:translate-x-1 group-hover/link:text-[#67DCE5]" />
-                    </Link>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
+              </div>
+            </article>
+          ))}
         </section>
 
         {/* Booking CTA */}

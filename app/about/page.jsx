@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -5,7 +6,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { Navbar } from "@/components/navbar";
 import { Button } from "@/components/ui/button";
-import { Scissors, Users, Clock, Award, ArrowRight } from "lucide-react";
+import {
+  Scissors,
+  Users,
+  Clock,
+  Award,
+  ArrowRight,
+} from "lucide-react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
@@ -67,7 +74,52 @@ export default function AboutPage() {
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
+    const cleanups = [];
+
     const context = gsap.context(() => {
+      // =========================================
+      // IMAGE GRAYSCALE TO COLOR HOVER
+      // =========================================
+
+      const aboutImage = page.querySelector(".about-image");
+      const imageWrapper = page.querySelector(".about-image-wrapper");
+
+      if (aboutImage && imageWrapper) {
+        gsap.set(aboutImage, {
+          filter: "grayscale(100%)",
+        });
+
+        const handleMouseEnter = () => {
+          gsap.to(aboutImage, {
+            filter: "grayscale(0%)",
+            duration: prefersReducedMotion ? 0 : 0.9,
+            ease: "power3.out",
+            overwrite: "auto",
+          });
+        };
+
+        const handleMouseLeave = () => {
+          gsap.to(aboutImage, {
+            filter: "grayscale(100%)",
+            duration: prefersReducedMotion ? 0 : 0.8,
+            ease: "power3.inOut",
+            overwrite: "auto",
+          });
+        };
+
+        imageWrapper.addEventListener("mouseenter", handleMouseEnter);
+        imageWrapper.addEventListener("mouseleave", handleMouseLeave);
+
+        cleanups.push(() => {
+          imageWrapper.removeEventListener("mouseenter", handleMouseEnter);
+          imageWrapper.removeEventListener("mouseleave", handleMouseLeave);
+        });
+      }
+
+      // =========================================
+      // REDUCED MOTION
+      // =========================================
+
       if (prefersReducedMotion) {
         gsap.set(
           [
@@ -102,7 +154,10 @@ export default function AboutPage() {
         return;
       }
 
-      // Hero reveal
+      // =========================================
+      // HERO REVEAL
+      // =========================================
+
       const heroTimeline = gsap.timeline({
         scrollTrigger: {
           trigger: ".about-hero",
@@ -155,7 +210,10 @@ export default function AboutPage() {
           "-=0.35"
         );
 
-      // Stats reveal
+      // =========================================
+      // STATS REVEAL
+      // =========================================
+
       const statsTimeline = gsap.timeline({
         scrollTrigger: {
           trigger: ".about-stats",
@@ -178,7 +236,10 @@ export default function AboutPage() {
         }
       );
 
-      // Story and image reveal
+      // =========================================
+      // STORY AND IMAGE REVEAL
+      // =========================================
+
       const storyTimeline = gsap.timeline({
         scrollTrigger: {
           trigger: ".about-story",
@@ -242,7 +303,10 @@ export default function AboutPage() {
           "-=0.4"
         );
 
-      // Values reveal
+      // =========================================
+      // VALUES REVEAL
+      // =========================================
+
       const valuesTimeline = gsap.timeline({
         scrollTrigger: {
           trigger: ".about-values",
@@ -288,7 +352,10 @@ export default function AboutPage() {
           "-=0.5"
         );
 
-      // CTA reveal
+      // =========================================
+      // CTA REVEAL
+      // =========================================
+
       const ctaTimeline = gsap.timeline({
         scrollTrigger: {
           trigger: ".about-cta",
@@ -333,6 +400,7 @@ export default function AboutPage() {
     }, pageRef);
 
     return () => {
+      cleanups.forEach((cleanup) => cleanup());
       context.revert();
     };
   }, []);
@@ -345,7 +413,11 @@ export default function AboutPage() {
       <Navbar />
 
       <main className="mx-auto w-full max-w-7xl px-5 pb-24 pt-28 sm:px-8 sm:pt-32 lg:px-10 lg:pb-32 lg:pt-36">
-        {/* Hero */}
+
+        {/* =========================================
+            HERO
+        ========================================= */}
+
         <section
           aria-labelledby="about-heading"
           className="about-hero mb-20 sm:mb-24 lg:mb-28"
@@ -360,7 +432,9 @@ export default function AboutPage() {
             className="max-w-4xl text-[clamp(2.75rem,7vw,6rem)] font-bold uppercase leading-[0.92] tracking-[-0.04em] text-[#F1EFE9]"
           >
             <span className="block overflow-hidden">
-              <span className="about-heading-inner block">About</span>
+              <span className="about-heading-inner block">
+                About
+              </span>
             </span>
 
             <span className="block overflow-hidden">
@@ -384,12 +458,15 @@ export default function AboutPage() {
           <div className="mt-14 h-px w-full origin-left bg-gradient-to-r from-white/20 via-white/10 to-transparent sm:mt-16" />
         </section>
 
-        {/* Stats */}
+        {/* =========================================
+            STATS
+        ========================================= */}
+
         <section
           aria-label="BarberBook statistics"
           className="about-stats mb-20 sm:mb-24 lg:mb-28"
         >
-          <div className="grid grid-cols-2 border-t border-l border-white/10 md:grid-cols-4">
+          <div className="grid grid-cols-2 border-l border-t border-white/10 md:grid-cols-4">
             {stats.map((stat) => {
               const Icon = stat.icon;
 
@@ -416,19 +493,27 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* Story and image */}
+        {/* =========================================
+            STORY AND IMAGE
+        ========================================= */}
+
         <section
           aria-labelledby="story-heading"
           className="about-story mb-20 sm:mb-24 lg:mb-28"
         >
           <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:items-start lg:gap-16">
+
+            {/* Story Content */}
+
             <div className="lg:col-span-7">
               <h2
                 id="story-heading"
                 className="mb-8 max-w-xl text-[clamp(2rem,4.5vw,3.75rem)] font-bold uppercase leading-[0.94] tracking-[-0.035em] text-[#F1EFE9]"
               >
                 <span className="block overflow-hidden">
-                  <span className="story-heading-inner block">Our</span>
+                  <span className="story-heading-inner block">
+                    Our
+                  </span>
                 </span>
 
                 <span className="block overflow-hidden">
@@ -464,27 +549,40 @@ export default function AboutPage() {
               </div>
             </div>
 
+            {/* Founder Image */}
+
             <div className="lg:col-span-5">
               <div className="relative">
-                <div className="about-image-wrapper relative aspect-[4/5] w-full overflow-hidden border border-white/10 bg-[#0A0C0E]">
+                <div className="about-image-wrapper group relative aspect-[4/5] w-full overflow-hidden border border-white/10 bg-[#0A0C0E]">
+
                   <Image
                     src="https://ik.imagekit.io/asdf5690/barber-book/shops/Devanshuuuuuuuuuuuu.jpeg"
-                    alt="BarberBook modern barbershop"
+                    alt="BarberBook founder"
                     fill
-                    className="about-image object-cover object-[center_18%]"
+                    priority={false}
+                    className="about-image object-cover object-[center_18%] will-change-[filter,transform]"
                     sizes="(min-width: 1024px) 40vw, (min-width: 640px) 80vw, 100vw"
                   />
 
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#050607] via-[#050607]/15 to-transparent" />
+                  {/* Image Overlay */}
+
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#050607] via-[#050607]/15 to-transparent" />
+
+                  {/* Image Caption */}
 
                   <div className="about-image-caption absolute inset-x-0 bottom-0 border-t border-white/10 bg-[#050607]/85 px-5 py-4 backdrop-blur-[2px]">
                     <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#F1EFE9]">
                       Devanshu Sharma
                     </p>
+
                     <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-[#929292]">
                       Real barbers. Real customers. Real stories.
                     </p>
                   </div>
+
+                  {/* Hover Indicator */}
+
+                 
                 </div>
 
                 <div
@@ -496,7 +594,10 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* Values */}
+        {/* =========================================
+            VALUES
+        ========================================= */}
+
         <section
           aria-labelledby="values-heading"
           className="about-values mb-20 sm:mb-24 lg:mb-28"
@@ -525,7 +626,10 @@ export default function AboutPage() {
                   className="value-item group border-b border-white/10 p-6 transition-colors duration-300 hover:bg-white/[0.02] sm:p-8 lg:p-10 md:border-r md:last:border-r-0"
                 >
                   <div className="value-icon mb-8 flex h-11 w-11 items-center justify-center border border-white/10 text-[#67DCE5] transition-transform duration-300 group-hover:-translate-y-1">
-                    <Icon className="h-[18px] w-[18px]" strokeWidth={1.5} />
+                    <Icon
+                      className="h-[18px] w-[18px]"
+                      strokeWidth={1.5}
+                    />
                   </div>
 
                   <div className="value-accent mb-6 h-px w-10 origin-left bg-[#67DCE5]/70" />
@@ -543,7 +647,10 @@ export default function AboutPage() {
           </div>
         </section>
 
-        {/* CTA */}
+        {/* =========================================
+            CTA
+        ========================================= */}
+
         <section
           aria-labelledby="about-cta-heading"
           className="about-cta relative overflow-hidden"
@@ -569,7 +676,9 @@ export default function AboutPage() {
               <span className="block overflow-hidden">
                 <span className="cta-heading-inner block pl-[6%]">
                   The Future Of{" "}
-                  <span className="text-[#67DCE5]">Grooming?</span>
+                  <span className="text-[#67DCE5]">
+                    Grooming?
+                  </span>
                 </span>
               </span>
             </h2>
@@ -595,6 +704,7 @@ export default function AboutPage() {
             </div>
           </div>
         </section>
+
       </main>
     </div>
   );

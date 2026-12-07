@@ -437,7 +437,7 @@ const Home = () => {
           <div className="hero-actions mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
 
             <Link href="/booking" className="w-full sm:w-auto">
-              <Button size="large" className="w-full">
+              <Button size="large" className="w-full cursor-pointer">
                 Get Started
 
                 <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -448,7 +448,7 @@ const Home = () => {
               <Button
                 variant="outline"
                 size="large"
-                className="w-full"
+                className="w-full cursor-pointer"
               >
                 Explore Features
               </Button>

@@ -44,9 +44,9 @@ const footerLinks = [
 
 const socialLinks = [
   { icon: FaInstagram, label: "Instagram", href: "#" },
-  { icon: FaTiktok, label: "TikTok", href: "#" },
-  { icon: FaYoutube, label: "YouTube", href: "#" },
-  { icon: FaLinkedin, label: "LinkedIn", href: "#" },
+  // { icon: FaTiktok, label: "TikTok", href: "#" },
+  // { icon: FaYoutube, label: "YouTube", href: "#" },
+  { icon: FaLinkedin, label: "LinkedIn", href: "https://www.linkedin.com/in/devanshu-sharma-487617344/" },
 ];
 
 const BRAND = "BARBER BOOK";
