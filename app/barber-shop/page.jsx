@@ -1,5 +1,6 @@
 "use client";
 
+
 import Head from "next/head";
 import Link from "next/link";
 import { useState, useEffect, useRef } from "react";
@@ -9,12 +10,14 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Plus, Building2, Star, Bell, Search, LogOut } from "lucide-react";
-import { io } from "socket.io-client";
+// import { io } from "socket.io-client";
+
 
 export default function BarberDashboardPage() {
   const router = useRouter();
   const [shops, setShops] = useState([]);
   const [loading, setLoading] = useState(true);
+
 
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [bookingNumber, setBookingNumber] = useState("");
@@ -22,8 +25,10 @@ export default function BarberDashboardPage() {
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState("");
 
+
   const [notifications, setNotifications] = useState([]);
   const [showNotifications, setShowNotifications] = useState(false);
+
 
   const [toast, setToast] = useState(null);
   const showToast = (message, type = "success") => {
@@ -31,11 +36,14 @@ export default function BarberDashboardPage() {
     setTimeout(() => setToast(null), 3000);
   };
 
+
   const cursorRef = useRef(null);
   const glowRef = useRef(null);
 
+
   const barberId =
     typeof window !== "undefined" ? localStorage.getItem("userId") : null;
+
 
   // fetch shops
   useEffect(() => {
@@ -44,7 +52,9 @@ export default function BarberDashboardPage() {
       return;
     }
 
+
     let mounted = true;
+
 
     async function fetchShops() {
       setLoading(true);
@@ -52,6 +62,7 @@ export default function BarberDashboardPage() {
         const { data } = await axios.get(
           `${process.env.NEXT_PUBLIC_API_URL}/api/barbers/barbershops/${barberId}`,
         );
+
 
         if (mounted) setShops(data.success ? data.data : []);
       } catch (error) {
@@ -62,44 +73,54 @@ export default function BarberDashboardPage() {
       }
     }
 
+
     fetchShops();
     return () => {
       mounted = false;
     };
   }, [barberId, router]);
 
-  // socket notifications
-  useEffect(() => {
-    if (!barberId) return;
 
-    const socket = io(`${process.env.NEXT_PUBLIC_API_URL}`, {
-      transports: ["websocket"],
-      withCredentials: true,
-    });
+  // TEMP: socket notifications temporarily disabled
+  // useEffect(() => {
+  //   if (!barberId) return;
 
-    socket.on("connect", () => {
-      socket.emit("joinBarberRoom", barberId);
-    });
 
-    socket.on("bookingUpdate", (data) => {
-      console.log("BOOKING UPDATE RECEIVED:", data);
+  //   const socket = io(`${process.env.NEXT_PUBLIC_API_URL}`, {
+  //     transports: ["websocket"],
+  //     withCredentials: true,
+  //   });
 
-      setNotifications((prev) => [
-        {
-          message:
-            data.message ||
-            `New booking received from ${data.customerName || "customer"}`,
 
-          time: new Date().toLocaleTimeString(),
-        },
-        ...prev,
-      ]);
+  //   socket.on("connect", () => {
+  //     socket.emit("joinBarberRoom", barberId);
+  //   });
 
-      showToast("🔔 New booking received!");
-    });
 
-    return () => socket.disconnect();
-  }, [barberId]);
+  //   socket.on("bookingUpdate", (data) => {
+  //     console.log("BOOKING UPDATE RECEIVED:", data);
+
+
+  //     setNotifications((prev) => [
+  //       {
+  //         message:
+  //           data.message ||
+  //           `New booking received from ${data.customerName || "customer"}`,
+
+
+  //         time: new Date().toLocaleTimeString(),
+  //       },
+  //       ...prev,
+  //     ]);
+
+
+  //     showToast("🔔 New booking received!");
+  //   });
+
+
+  //   return () => socket.disconnect();
+  // }, [barberId]);
+
 
   // cursor glow
   useEffect(() => {
@@ -107,15 +128,18 @@ export default function BarberDashboardPage() {
     const glow = glowRef.current;
     if (!cursor || !glow) return;
 
+
     let mouseX = 0,
       mouseY = 0,
       posX = 0,
       posY = 0;
 
+
     const onMove = (e) => {
       mouseX = e.clientX;
       mouseY = e.clientY;
     };
+
 
     const animate = () => {
       posX += (mouseX - posX) * 0.15;
@@ -125,20 +149,24 @@ export default function BarberDashboardPage() {
       requestAnimationFrame(animate);
     };
 
+
     window.addEventListener("mousemove", onMove);
     animate();
     return () => window.removeEventListener("mousemove", onMove);
   }, []);
+
 
   const container = {
     hidden: {},
     show: { transition: { staggerChildren: 0.06 } },
   };
 
+
   const cardVariant = {
     hidden: { opacity: 0, y: 10 },
     show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: "easeOut" } },
   };
+
 
   // search booking
   const searchBooking = async () => {
@@ -146,6 +174,7 @@ export default function BarberDashboardPage() {
       setSearchError("Please enter booking number");
       return;
     }
+
 
     try {
       setSearchLoading(true);
@@ -160,7 +189,9 @@ export default function BarberDashboardPage() {
         },
       );
 
+
       console.log(res);
+
 
       setBookingResult(res.data.data);
     } catch (err) {
@@ -171,11 +202,14 @@ export default function BarberDashboardPage() {
     }
   };
 
+
   const updateBookingStatus = async (status) => {
     if (!bookingResult) return;
 
+
     try {
       const token = localStorage.getItem("token");
+
 
       const res = await axios.put(
         `${process.env.NEXT_PUBLIC_API_URL}/api/bookings/${bookingResult._id}/status`,
@@ -185,8 +219,10 @@ export default function BarberDashboardPage() {
         },
       );
 
+
       if (res.data?.success) {
         setBookingResult(res.data.data);
+
 
         showToast(
           status === "confirmed"
@@ -206,9 +242,11 @@ export default function BarberDashboardPage() {
     }
   };
 
+
   const handleLogout = async () => {
     try {
       const token = localStorage.getItem("token");
+
 
       await axios.post(
         `${process.env.NEXT_PUBLIC_API_URL}/api/auth/logout`,
@@ -220,6 +258,7 @@ export default function BarberDashboardPage() {
         },
       );
 
+
       localStorage.clear();
       router.push("/auth/login");
     } catch (error) {
@@ -229,10 +268,13 @@ export default function BarberDashboardPage() {
     }
   };
 
+
   const fallback = "https://via.placeholder.com/600x300?text=Barbershop";
+
 
   const getValidImage = (url) => {
     if (!url) return fallback;
+
 
     try {
       const parsed = new URL(url);
@@ -243,6 +285,7 @@ export default function BarberDashboardPage() {
       return fallback;
     }
   };
+
 
   return (
     <>
@@ -260,6 +303,7 @@ export default function BarberDashboardPage() {
         </motion.div>
       )}
 
+
       <Head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
@@ -273,6 +317,7 @@ export default function BarberDashboardPage() {
         />
       </Head>
 
+
       <div className="min-h-screen relative overflow-hidden bg-linear-to-br from-[#071012] via-[#0b0e13] to-[#030405] px-3 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Glow Cursor */}
         <div
@@ -283,6 +328,7 @@ export default function BarberDashboardPage() {
           ref={cursorRef}
           className="pointer-events-none fixed z-30 w-3 h-3 sm:w-4 sm:h-4 rounded-full bg-teal-400 shadow-[0_0_12px_rgba(20,200,180,0.6)]"
         />
+
 
         <div className="max-w-7xl mx-auto">
           {/* Header */}
@@ -296,6 +342,7 @@ export default function BarberDashboardPage() {
                 ratings.
               </p>
             </div>
+
 
             {/* Right controls */}
             <div className="relative flex flex-wrap sm:flex-nowrap items-center gap-3 sm:gap-4 justify-end w-full sm:w-auto">
@@ -312,6 +359,7 @@ export default function BarberDashboardPage() {
                   </span>
                 )}
               </motion.div>
+
 
               {/* Notification Dropdown */}
               {showNotifications && (
@@ -341,6 +389,7 @@ export default function BarberDashboardPage() {
                 </div>
               )}
 
+
               {/* Search Booking */}
               <motion.button
                 whileHover={{ scale: 1.05 }}
@@ -351,6 +400,7 @@ export default function BarberDashboardPage() {
                 <span className="hidden xs:inline">Search Booking</span>
                 <span className="xs:hidden">Search</span>
               </motion.button>
+
 
               {/* Add Shop */}
               <Link
@@ -366,6 +416,7 @@ export default function BarberDashboardPage() {
                 </motion.button>
               </Link>
 
+
               {/* Logout */}
               <Button
                 onClick={handleLogout}
@@ -377,6 +428,7 @@ export default function BarberDashboardPage() {
               </Button>
             </div>
           </div>
+
 
           {/* Shop Cards */}
           {loading ? (
@@ -428,6 +480,7 @@ export default function BarberDashboardPage() {
                         </div>
                       </div>
 
+
                       <CardHeader className="flex items-center justify-between p-4">
                         <div className="flex items-center gap-3 sm:gap-4">
                           <Building2 className="w-8 h-8 sm:w-10 sm:h-10 text-cyan-300" />
@@ -441,6 +494,7 @@ export default function BarberDashboardPage() {
                           </div>
                         </div>
 
+
                         <div className="flex items-center gap-1 sm:gap-2 text-yellow-400">
                           <Star className="w-3 h-3 sm:w-4 sm:h-4 mr-0.5 sm:mr-1" />
                           <span className="text-xs sm:text-sm text-white font-medium">
@@ -448,6 +502,7 @@ export default function BarberDashboardPage() {
                           </span>
                         </div>
                       </CardHeader>
+
 
                       <CardContent className="p-4 pt-0 text-gray-300">
                         <p className="mb-3 text-xs sm:text-sm line-clamp-3">
@@ -465,6 +520,7 @@ export default function BarberDashboardPage() {
           )}
         </div>
 
+
         {/* Search Booking Modal */}
         {showSearchModal && (
           <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 px-3">
@@ -474,6 +530,7 @@ export default function BarberDashboardPage() {
                 <h2 className="text-base sm:text-lg text-white font-semibold">
                   Search Booking
                 </h2>
+
 
                 <button
                   onClick={() => {
@@ -487,6 +544,7 @@ export default function BarberDashboardPage() {
                 </button>
               </div>
 
+
               {/* Input */}
               <div className="mb-4 w-full">
                 <div className="flex flex-col sm:flex-row gap-2">
@@ -497,6 +555,7 @@ export default function BarberDashboardPage() {
                     onChange={(e) => setBookingNumber(e.target.value)}
                     className="flex-1 px-3 py-2 rounded-lg bg-black border border-gray-700 text-xs sm:text-sm text-white focus:outline-none focus:border-cyan-400"
                   />
+
 
                   <button
                     onClick={searchBooking}
@@ -514,6 +573,7 @@ export default function BarberDashboardPage() {
                   </button>
                 </div>
 
+
                 {searchError && (
                   <div className="mt-3 rounded-lg border border-red-500/40 bg-red-500/10 px-3 py-2">
                     <p className="text-xs sm:text-sm text-red-400 font-medium">
@@ -523,12 +583,14 @@ export default function BarberDashboardPage() {
                 )}
               </div>
 
+
               {/* Booking Result */}
               {bookingResult && (
                 <div className="bg-black/40 border border-gray-700 rounded-lg p-4">
                   <p className="text-white font-semibold mb-2 text-sm sm:text-base">
                     Booking {bookingResult.bookingNumber}
                   </p>
+
 
                   <p className="text-xs sm:text-sm text-gray-400">
                     Shop:{" "}
@@ -537,18 +599,22 @@ export default function BarberDashboardPage() {
                     </span>
                   </p>
 
+
                   <p className="text-xs sm:text-sm text-gray-400">
                     Customer: {bookingResult.userId?.name}
                   </p>
+
 
                   <p className="text-xs sm:text-sm text-gray-400">
                     Date:{" "}
                     {new Date(bookingResult.bookingDate).toLocaleDateString()}
                   </p>
 
+
                   <p className="text-xs sm:text-sm text-gray-400">
                     Time: {bookingResult.bookingTime?.startTime}
                   </p>
+
 
                   <p className="text-xs sm:text-sm text-gray-400 mb-3">
                     Status:
@@ -556,6 +622,7 @@ export default function BarberDashboardPage() {
                       {bookingResult.status}
                     </span>
                   </p>
+
 
                   <div className="flex flex-col sm:flex-row gap-2 mt-4">
                     {bookingResult.status !== "confirmed" &&
@@ -571,6 +638,7 @@ export default function BarberDashboardPage() {
                         </motion.button>
                       )}
 
+
                     {bookingResult.status !== "cancelled" &&
                       bookingResult.status !== "completed" && (
                         <motion.button
@@ -582,6 +650,7 @@ export default function BarberDashboardPage() {
                           Reject
                         </motion.button>
                       )}
+
 
                     {bookingResult.status === "confirmed" && (
                       <motion.button
@@ -599,6 +668,7 @@ export default function BarberDashboardPage() {
             </div>
           </div>
         )}
+
 
         <style jsx global>{`
           .line-clamp-3 {

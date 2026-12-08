@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -16,7 +15,9 @@ import {
   Scissors,
   ArrowUpRight,
 } from "lucide-react";
-import { io } from "socket.io-client";
+
+// TEMP: socket.io temporarily disabled
+// import { io } from "socket.io-client";
 
 export function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -59,31 +60,31 @@ export function Navbar() {
   }, []);
 
   // =========================================
-  // SOCKET.IO NOTIFICATIONS
+  // TEMP: SOCKET.IO NOTIFICATIONS DISABLED
   // =========================================
 
-  useEffect(() => {
-    const userId = localStorage.getItem("userId");
+  // useEffect(() => {
+  //   const userId = localStorage.getItem("userId");
 
-    if (!userId) return;
+  //   if (!userId) return;
 
-    const socket = io(process.env.NEXT_PUBLIC_API_URL, {
-      transports: ["websocket"],
-    });
+  //   const socket = io(process.env.NEXT_PUBLIC_API_URL, {
+  //     transports: ["websocket"],
+  //   });
 
-    socket.on("connect", () => {
-      socket.emit("joinUserRoom", userId);
-      console.log("Navbar socket connected:", userId);
-    });
+  //   socket.on("connect", () => {
+  //     socket.emit("joinUserRoom", userId);
+  //     console.log("Navbar socket connected:", userId);
+  //   });
 
-    socket.on("bookingUpdate", (data) => {
-      addNotification(data);
-    });
+  //   socket.on("bookingUpdate", (data) => {
+  //     addNotification(data);
+  //   });
 
-    return () => {
-      socket.disconnect();
-    };
-  }, []);
+  //   return () => {
+  //     socket.disconnect();
+  //   };
+  // }, []);
 
   // =========================================
   // GLOBAL BOOKING EVENT

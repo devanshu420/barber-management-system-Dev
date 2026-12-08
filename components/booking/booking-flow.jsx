@@ -1,143 +1,188 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { ArrowLeft } from "lucide-react";
 import { LocationSelection } from "./steps/LocationStep";
 import { ShopSelection } from "./steps/ShopStep";
 import { ServiceSelection } from "./steps/ServiceStep";
 import { TimeSelection } from "./steps/TimeStep";
 import BookingConfirmation from "./steps/ConfirmationStep";
 
-// Futuristic Animated Cursor
-function FuturisticCursor() {
-  const [, setRerender] = useState(0);
-  const [hovering, setHovering] = useState(false);
-  const mouse = useRef({ x: 0, y: 0 });
-  const trail = useRef({ x: 0, y: 0 });
+const fadeUp = {
+  hidden: {
+    opacity: 0,
+    y: 18,
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.55,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  },
+};
 
-  useEffect(() => {
-    let frame;
-    function animate() {
-      trail.current.x += (mouse.current.x - trail.current.x) * 0.28;
-      trail.current.y += (mouse.current.y - trail.current.y) * 0.28;
-      setRerender((v) => v + 1);
-      frame = requestAnimationFrame(animate);
-    }
-    animate();
-    return () => cancelAnimationFrame(frame);
-  }, []);
+const stepVariants = {
+  hidden: {
+    opacity: 0,
+    y: 16,
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.45,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  },
+  exit: {
+    opacity: 0,
+    y: -12,
+    transition: {
+      duration: 0.28,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  },
+};
 
-  useEffect(() => {
-    const handler = (e) => {
-      mouse.current.x = e.clientX;
-      mouse.current.y = e.clientY;
-    };
-    window.addEventListener("mousemove", handler);
-    return () => window.removeEventListener("mousemove", handler);
-  }, []);
+const stepLabels = {
+  location: "Location",
+  shop: "Barbershop",
+  service: "Services",
+  time: "Date & Time",
+  confirmation: "Confirmation",
+};
 
-  useEffect(() => {
-    const set = () => setHovering(true);
-    const unset = () => setHovering(false);
-    const nodes = document.querySelectorAll(
-      "button,a,[tabindex]:not([tabindex='-1']),input,label"
-    );
-    nodes.forEach((n) => {
-      n.addEventListener("mouseenter", set);
-      n.addEventListener("mouseleave", unset);
-    });
-    return () =>
-      nodes.forEach((n) => {
-        n.removeEventListener("mouseenter", set);
-        n.removeEventListener("mouseleave", unset);
-      });
-  }, []);
-
-  useEffect(() => {
-    document.body.classList.add("cursor-none");
-    return () => document.body.classList.remove("cursor-none");
-  }, []);
-
-  return (
-    <>
-      <div
-        className="fixed top-0 left-0 z-[10000] pointer-events-none"
-        style={{
-          transform: `translate(${mouse.current.x}px,${mouse.current.y}px) translate(-50%,-50%) scale(${
-            hovering ? 1.8 : 1
-          })`,
-          transition: "transform 0.18s cubic-bezier(0.22, 1, 0.36, 1)",
-        }}
-      >
-        <div
-          className={`w-4 h-4 rounded-full border-2 ${
-            hovering
-              ? "border-cyan-300 bg-cyan-200/25 animate-pulse"
-              : "border-cyan-500 bg-cyan-400/20"
-          } transition-all duration-200`}
-          style={{
-            boxShadow: hovering
-              ? "0 0 30px 8px rgba(34,211,238,0.7),0 0 50px 20px rgba(34,211,238,0.2)"
-              : "0 0 16px 5px rgba(34,211,238,0.55)",
-          }}
-        />
-      </div>
-      <div
-        className="fixed top-0 left-0 z-[9999] pointer-events-none"
-        style={{
-          transform: `translate(${trail.current.x}px,${trail.current.y}px) translate(-50%,-50%)`,
-        }}
-      >
-        <div className="w-14 h-14 rounded-full bg-cyan-400/20 blur-3xl" />
-      </div>
-    </>
-  );
-}
-
-// Step Progress Indicator
-function StepProgress({ currentStep, steps }) {
+function StepProgress({ currentStep, steps, prefersReducedMotion }) {
   const stepIndex = steps.indexOf(currentStep);
+
   return (
-    <div className="mb-10 sm:mb-12">
-      <div className="flex justify-between items-center gap-2">
-        {steps.map((step, idx) => (
-          <div key={step} className="flex items-center flex-1">
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center font-semibold text-xs sm:text-sm transition-all ${
-                idx <= stepIndex
-                  ? "bg-gradient-to-r from-cyan-500 to-teal-500 text-black shadow-lg shadow-cyan-500/40"
-                  : "bg-gray-800 text-gray-500 border border-gray-700"
-              }`}
-            >
-              {idx + 1}
-            </motion.div>
-            {idx < steps.length - 1 && (
+    <motion.div
+      initial="hidden"
+      animate="visible"
+      variants={{
+        hidden: {},
+        visible: {
+          transition: {
+            staggerChildren: 0.06,
+          },
+        },
+      }}
+      className="mb-6 sm:mb-8"
+    >
+      {/* Desktop progress */}
+      <div className="hidden lg:block">
+        <div className="flex items-start">
+          {steps.map((step, index) => {
+            const isComplete = index < stepIndex;
+            const isActive = index === stepIndex;
+
+            return (
               <motion.div
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                className={`hidden sm:block flex-1 h-1 mx-2 rounded-full ${
-                  idx < stepIndex
-                    ? "bg-gradient-to-r from-cyan-500 to-teal-500"
-                    : "bg-gray-800"
-                }`}
-              />
-            )}
-          </div>
-        ))}
+                key={step}
+                variants={fadeUp}
+                className="flex min-w-0 flex-1 items-start"
+              >
+                <div className="w-14 shrink-0">
+                  <span
+                    className={`block text-[11px] font-semibold tracking-[0.22em] transition-colors duration-300 ${
+                      isActive
+                        ? "text-[#67DCE5]"
+                        : isComplete
+                          ? "text-[#67DCE5]/60"
+                          : "text-[#A5A29B]/55"
+                    }`}
+                  >
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+
+                  <span
+                    className={`mt-2 block text-[11px] font-medium leading-snug transition-colors duration-300 ${
+                      isActive
+                        ? "text-[#F5F3EE]"
+                        : isComplete
+                          ? "text-[#A5A29B]"
+                          : "text-[#A5A29B]/60"
+                    }`}
+                  >
+                    {stepLabels[step]}
+                  </span>
+                </div>
+
+                {index < steps.length - 1 && (
+                  <div className="relative mt-2 h-px flex-1 bg-white/10">
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={{
+                        scaleX: index < stepIndex ? 1 : 0,
+                      }}
+                      transition={{
+                        duration: prefersReducedMotion ? 0 : 0.45,
+                        ease: [0.22, 1, 0.36, 1],
+                      }}
+                      className="absolute inset-0 origin-left bg-[#67DCE5]/70"
+                    />
+                  </div>
+                )}
+              </motion.div>
+            );
+          })}
+        </div>
       </div>
-      <p className="text-center text-gray-400 text-xs sm:text-sm mt-4 capitalize">
-        Step {stepIndex + 1} of {steps.length} ·{" "}
-        <span className="text-cyan-300">
-          {currentStep.replace(/_/g, " ")}
-        </span>
-      </p>
-    </div>
+
+      {/* Tablet + mobile progress */}
+      <div className="lg:hidden">
+        <div className="flex items-center justify-between">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#67DCE5]/80">
+            {String(stepIndex + 1).padStart(2, "0")}
+          </span>
+
+          <span className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#A5A29B]/70">
+            {String(steps.length).padStart(2, "0")}
+          </span>
+        </div>
+
+        <div className="relative mt-3 h-px w-full bg-white/10">
+          <motion.div
+            initial={false}
+            animate={{
+              scaleX: (stepIndex + 1) / steps.length,
+            }}
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.45,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="absolute inset-0 origin-left bg-[#67DCE5]/70"
+          />
+        </div>
+
+        <div className="mt-3 flex items-baseline justify-between gap-4">
+          <motion.p
+            key={currentStep}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              duration: prefersReducedMotion ? 0 : 0.3,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="truncate text-base font-bold leading-tight tracking-[-0.02em] text-[#F5F3EE]"
+          >
+            {stepLabels[currentStep]}
+          </motion.p>
+
+          <p className="shrink-0 text-[11px] uppercase tracking-[0.18em] text-[#A5A29B]">
+            Step {stepIndex + 1} of {steps.length}
+          </p>
+        </div>
+      </div>
+    </motion.div>
   );
 }
 
 export function BookingFlow() {
+  const prefersReducedMotion = useReducedMotion();
   const [currentStep, setCurrentStep] = useState("location");
   const [bookingData, setBookingData] = useState({});
   const steps = ["location", "shop", "service", "time", "confirmation"];
@@ -174,123 +219,136 @@ export function BookingFlow() {
   };
 
   return (
-    <div className="relative min-h-screen bg-gradient-to-br from-black via-gray-950 to-cyan-950 text-white overflow-hidden py-10 sm:py-14 px-4 sm:px-6 lg:px-8">
-      {/* <FuturisticCursor /> */}
-
-      {/* Ambient Glows */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute top-[-10%] right-[15%] w-80 sm:w-96 h-80 sm:h-96 bg-cyan-500/18 rounded-full blur-3xl" />
-        <div className="absolute bottom-[-10%] left-[10%] w-80 sm:w-96 h-80 sm:h-96 bg-teal-500/14 rounded-full blur-3xl" />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/80 via-black/85 to-cyan-950/85" />
-      </div>
-
-      <div className="max-w-5xl mx-auto relative z-10">
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: -18 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mb-8 sm:mb-10 text-center"
-        >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 mb-3">
-            <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-            <span className="text-[11px] sm:text-xs text-cyan-200 font-medium">
-              Smart, step-by-step barber booking
-            </span>
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold mb-2 bg-gradient-to-r from-cyan-400 via-teal-300 to-cyan-400 bg-clip-text text-transparent">
-            Book your appointment
-          </h1>
-          <p className="text-gray-300 text-xs sm:text-sm md:text-base max-w-xl mx-auto">
-            Choose your location, barber, service, and time slot in a smooth,
-            guided flow designed for speed and clarity.
-          </p>
-        </motion.div>
-
-        {/* Step Progress */}
-        <StepProgress currentStep={currentStep} steps={steps} />
-
-        {/* Main Content Card */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={currentStep}
-            initial={{ opacity: 0, y: 18, scale: 0.99 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -18, scale: 0.99 }}
-            transition={{ duration: 0.35, ease: "easeOut" }}
-            className="relative bg-gray-900/70 backdrop-blur-xl border border-gray-800/70 rounded-3xl px-5 sm:px-8 py-6 sm:py-8 shadow-[0_22px_60px_rgba(0,0,0,0.85)] overflow-hidden"
+    <div className="relative min-h-screen w-full overflow-x-hidden bg-[#08090A] text-[#F5F3EE]">
+      <div className="mx-auto w-full max-w-7xl px-5 pb-16 pt-8 sm:px-8 sm:pb-20 sm:pt-10 lg:px-10 lg:pb-24 lg:pt-12">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(240px,25%)_1fr] lg:gap-14 xl:gap-20">
+          {/* Left: compact editorial hero */}
+          <motion.aside
+            initial="hidden"
+            animate="visible"
+            variants={{
+              hidden: {},
+              visible: {
+                transition: {
+                  staggerChildren: 0.08,
+                },
+              },
+            }}
+            className="lg:sticky lg:top-12 lg:self-start"
           >
-            {/* Gradient Overlay */}
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-cyan-500/6 via-transparent to-teal-500/8" />
+            <motion.p
+              variants={fadeUp}
+              className="mb-4 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#67DCE5]/80"
+            >
+              <span className="h-px w-8 bg-[#67DCE5]/60" />
+              The BarberBook Experience
+            </motion.p>
 
-            <div className="relative z-10">
-              {currentStep === "location" && (
-                <LocationSelection
-                  key="location"
-                  onSelect={handleLocationSelect}
-                />
-              )}
+            <motion.h1
+              variants={fadeUp}
+              className="text-3xl font-bold leading-[1.05] tracking-[-0.03em] text-[#F5F3EE] sm:text-4xl lg:text-[2.6rem] xl:text-[3rem]"
+            >
+              Your Next
+              <br />
+              Great Look.
+              <br />
+              Starts With A{" "}
+              <span className="text-[#67DCE5]">Booking.</span>
+            </motion.h1>
 
-              {currentStep === "shop" && (
-                <ShopSelection
-                  key="shop"
-                  userLocation={bookingData.userLocation}
-                  onSelect={handleShopSelect}
-                />
-              )}
+            <motion.p
+              variants={fadeUp}
+              className="mt-4 max-w-sm text-sm leading-relaxed text-[#A5A29B] sm:text-base"
+            >
+              Find your preferred barbershop, choose the services you need, and
+              reserve a time that works for you.
+            </motion.p>
 
-              {currentStep === "service" && bookingData.shop && (
-                <ServiceSelection
-                  key="service"
-                  shop={bookingData.shop}
-                  onSelect={handleServiceSelect}
-                />
-              )}
+            <motion.div
+              variants={fadeUp}
+              className="mt-6 h-px w-full bg-white/[0.07] lg:mt-8"
+            />
+          </motion.aside>
 
-              {currentStep === "time" && bookingData.shop && (
-                <TimeSelection
-                  key="time"
-                  shop={bookingData.shop}
-                  serviceDuration={bookingData.service?.duration}
-                  onSelect={handleTimeSelect}
-                />
-              )}
+          {/* Right: booking flow */}
+          <main className="min-w-0">
+            <StepProgress
+              currentStep={currentStep}
+              steps={steps}
+              prefersReducedMotion={prefersReducedMotion}
+            />
 
-              {currentStep === "confirmation" && (
-                <BookingConfirmation
-                  key="confirmation"
-                  bookingData={bookingData}
-                  onBack={handleBack}
-                />
-              )}
-            </div>
-          </motion.div>
-        </AnimatePresence>
+            <AnimatePresence mode="wait">
+              <motion.section
+                key={currentStep}
+                initial="hidden"
+                animate="visible"
+                exit="exit"
+                variants={stepVariants}
+                className="border-t border-white/[0.07] pt-6 sm:pt-8"
+              >
+                {currentStep === "location" && (
+                  <LocationSelection
+                    key="location"
+                    onSelect={handleLocationSelect}
+                  />
+                )}
 
-        {/* Back Button */}
-        {currentStep !== "location" && (
-          <motion.button
-            initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            onClick={handleBack}
-            className="mt-5 text-cyan-300 hover:text-cyan-200 text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition-colors"
-          >
-            <span className="text-base">←</span>
-            Back to previous step
-          </motion.button>
-        )}
+                {currentStep === "shop" && (
+                  <ShopSelection
+                    key="shop"
+                    userLocation={bookingData.userLocation}
+                    onSelect={handleShopSelect}
+                  />
+                )}
+
+                {currentStep === "service" && bookingData.shop && (
+                  <ServiceSelection
+                    key="service"
+                    shop={bookingData.shop}
+                    onSelect={handleServiceSelect}
+                  />
+                )}
+
+                {currentStep === "time" && bookingData.shop && (
+                  <TimeSelection
+                    key="time"
+                    shop={bookingData.shop}
+                    serviceDuration={bookingData.service?.duration}
+                    onSelect={handleTimeSelect}
+                  />
+                )}
+
+                {currentStep === "confirmation" && (
+                  <BookingConfirmation
+                    key="confirmation"
+                    bookingData={bookingData}
+                    onBack={handleBack}
+                  />
+                )}
+              </motion.section>
+            </AnimatePresence>
+
+            {/* Back navigation */}
+            {currentStep !== "location" && (
+              <motion.button
+                type="button"
+                onClick={handleBack}
+                initial={{ opacity: 0, y: 5 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{
+                  duration: prefersReducedMotion ? 0 : 0.3,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className="group mt-8 inline-flex items-center gap-2.5 border-b border-white/15 pb-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-[#A5A29B] transition-colors duration-300 hover:border-[#67DCE5]/70 hover:text-[#67DCE5] sm:text-sm"
+              >
+                <ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-0.5" />
+                Back To Previous Step
+              </motion.button>
+            )}
+          </main>
+        </div>
       </div>
-
-      <style
-        dangerouslySetInnerHTML={{
-          __html: `
-          @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap');
-          * { font-family: "Poppins", sans-serif; }
-          body, .cursor-none, .cursor-none * { cursor: auto !important; }
-        `,
-        }}
-      />
     </div>
   );
 }

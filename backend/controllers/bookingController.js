@@ -169,8 +169,8 @@ exports.createBooking = async (req, res) => {
         bookingTime.startTime,
         bookingTime.endTime,
         b.bookingTime?.startTime,
-        b.bookingTime?.endTime
-      )
+        b.bookingTime?.endTime,
+      ),
     );
 
     if (existingBooking) {
@@ -192,7 +192,7 @@ exports.createBooking = async (req, res) => {
       Number(amount) ||
       formattedServices.reduce(
         (sum, item) => sum + (Number(item.price) || 0),
-        0
+        0,
       );
 
     // ✅ Booking create
@@ -226,40 +226,45 @@ exports.createBooking = async (req, res) => {
     const serviceNames = formattedServices.map((s) => s.name).join(", ");
 
     // ✅ Socket event
-   // AFTER await booking.save(); and after you computed formattedDate, serviceNames etc.
+    // AFTER await booking.save(); and after you computed formattedDate, serviceNames etc.
 
-try {
-  // USER ko notification
-  if (booking.userId) {
-    const room = booking.userId.toString();
-    global.io.to(room).emit("bookingUpdate", {
-      bookingId: booking._id.toString(),
-      type: "created",
-      message: `Your booking at ${shopName?.shopName || "the shop"} was created successfully`,
-      date: safeBookingDate,
-      time: bookingTime,
-      services: formattedServices,
-    });
-    console.log("bookingUpdate created sent to USER room", room);
-  }
+    try {
+      // USER ko notification
+      if (booking.userId) {
+        const room = booking.userId.toString();
+        global.io.to(room).emit("bookingUpdate", {
+          bookingId: booking._id.toString(),
+          type: "created",
+          message: `Your booking at ${shopName?.shopName || "the shop"} was created successfully`,
+          date: safeBookingDate,
+          time: bookingTime,
+          services: formattedServices,
+        });
+        console.log("bookingUpdate created sent to USER room", room);
+      }
 
-  // BARBER ko notification (agar chahiye)
-  if (shopData?.barberOwner) {
-    const room = shopData.barberOwner.toString();
-    global.io.to(room).emit("bookingUpdate", {
-      bookingId: booking._id.toString(),
-      type: "created",
-      customerName: req.user?.name,
-      message: "A new booking has been created",
-      date: safeBookingDate,
-      time: bookingTime,
-      services: formattedServices,
-    });
-    console.log("bookingUpdate created sent to BARBER room", room);
-  }
-} catch (e) {
-  console.error("Error sending bookingUpdate socket event (createBooking):", e);
-}
+      // BARBER ko notification (agar chahiye)
+      if (shopExists?.barberOwner) {
+        const room = shopExists.barberOwner.toString();
+
+        global.io.to(room).emit("bookingUpdate", {
+          bookingId: booking._id.toString(),
+          type: "created",
+          customerName: req.user?.name,
+          message: `A new booking has been created at ${shopName?.shopName || "the shop"}`,
+          date: safeBookingDate,
+          time: bookingTime,
+          services: formattedServices,
+        });
+
+        console.log("bookingUpdate created sent to BARBER room", room);
+      }
+    } catch (e) {
+      console.error(
+        "Error sending bookingUpdate socket event (createBooking):",
+        e,
+      );
+    }
 
     // ✅ Email template – ab saare variables defined
     const html = `
@@ -334,13 +339,13 @@ try {
     await sendEmail(
       req.user.email,
       `Your booking at ${shopName?.shopName || "Shop"}`,
-      html
+      html,
     );
 
     return res.status(201).json({
       success: true,
       message: "Booking created successfully",
-      booking,  // 🔹 Frontend: bookingRes.data.booking._id
+      booking, // 🔹 Frontend: bookingRes.data.booking._id
     });
   } catch (error) {
     console.error("Error creating booking:", error);
@@ -351,6 +356,13 @@ try {
     });
   }
 };
+
+
+
+
+
+
+
 /* --------------------------- GET USER BOOKINGS --------------------------- */
 
 exports.getUserBookings = async (req, res) => {
@@ -530,13 +542,13 @@ exports.updateBookingStatus = async (req, res) => {
     }
 
     global.io.to(booking.userId.id.toString()).emit("bookingUpdate", {
-  bookingId: booking.id,
-  status,
-  message:
-    status === "confirmed"
-      ? "Your booking has been confirmed"
-      : `Your booking status updated: ${status}`,
-});
+      bookingId: booking.id,
+      status,
+      message:
+        status === "confirmed"
+          ? "Your booking has been confirmed"
+          : `Your booking status updated: ${status}`,
+    });
 
     return res.status(200).json({
       success: true,
@@ -636,31 +648,30 @@ exports.rescheduleBooking = async (req, res) => {
 
     await booking.save();
 
-
     // USER
-if (booking.userId?.id) {
-  const room = booking.userId.id.toString();
-  global.io.to(room).emit("bookingUpdate", {
-    bookingId: booking.id.toString(),
-    type: "rescheduled",
-    newDate: booking.bookingDate,
-    newTime: booking.bookingTime,
-    message: "Your booking has been rescheduled",
-  });
-}
+    if (booking.userId?.id) {
+      const room = booking.userId.id.toString();
+      global.io.to(room).emit("bookingUpdate", {
+        bookingId: booking.id.toString(),
+        type: "rescheduled",
+        newDate: booking.bookingDate,
+        newTime: booking.bookingTime,
+        message: "Your booking has been rescheduled",
+      });
+    }
 
-// BARBER
-if (booking.shopId?.barberOwner) {
-  const room = booking.shopId.barberOwner.toString();
-  global.io.to(room).emit("bookingUpdate", {
-    bookingId: booking.id.toString(),
-    type: "rescheduled",
-    newDate: booking.bookingDate,
-    newTime: booking.bookingTime,
-    service: booking.serviceName,
-    message: "A booking has been rescheduled",
-  });
-}
+    // BARBER
+    if (booking.shopId?.barberOwner) {
+      const room = booking.shopId.barberOwner.toString();
+      global.io.to(room).emit("bookingUpdate", {
+        bookingId: booking.id.toString(),
+        type: "rescheduled",
+        newDate: booking.bookingDate,
+        newTime: booking.bookingTime,
+        service: booking.serviceName,
+        message: "A booking has been rescheduled",
+      });
+    }
 
     return res.status(200).json({
       success: true,
@@ -729,27 +740,27 @@ exports.cancelBooking = async (req, res) => {
     await sendEmail(req.user.email, "Booking Cancelled", html);
 
     // USER
-if (booking.userId?.id) {
-  const room = booking.userId.id.toString();
-  global.io.to(room).emit("bookingUpdate", {
-    bookingId: booking.id.toString(),
-    type: "cancelled",
-    message: "Your booking has been cancelled",
-    reason: cancellationReason,
-  });
-}
+    if (booking.userId?.id) {
+      const room = booking.userId.id.toString();
+      global.io.to(room).emit("bookingUpdate", {
+        bookingId: booking.id.toString(),
+        type: "cancelled",
+        message: "Your booking has been cancelled",
+        reason: cancellationReason,
+      });
+    }
 
-// BARBER
-if (booking.shopId?.barberOwner) {
-  const room = booking.shopId.barberOwner.toString();
-  global.io.to(room).emit("bookingUpdate", {
-    bookingId: booking.id.toString(),
-    type: "cancelled",
-    customerName: booking.userId?.name,
-    message: "A booking has been cancelled",
-    reason: cancellationReason,
-  });
-}
+    // BARBER
+    if (booking.shopId?.barberOwner) {
+      const room = booking.shopId.barberOwner.toString();
+      global.io.to(room).emit("bookingUpdate", {
+        bookingId: booking.id.toString(),
+        type: "cancelled",
+        customerName: booking.userId?.name,
+        message: "A booking has been cancelled",
+        reason: cancellationReason,
+      });
+    }
 
     return res.status(200).json({
       success: true,
@@ -928,30 +939,6 @@ exports.getBookingStats = async (req, res) => {
 //     });
 //   }
 // };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 // const Booking = require("../models/Booking");
 // const BarberShop = require("../models/barbershopnewmodel");
@@ -3015,9 +3002,7 @@ exports.searchBookingByNumber = async (req, res) => {
     }
 
     //  SECURITY FILTER (VERY IMPORTANT)
-    if (
-      booking.shopId?.barberOwner?.toString() !== barberId.toString()
-    ) {
+    if (booking.shopId?.barberOwner?.toString() !== barberId.toString()) {
       return res.status(403).json({
         success: false,
         message: "This Booking is not found in you shops",

@@ -261,7 +261,7 @@ if (!user) {
       }
 
       // authProvider consistency
-      if (user.authProvider !== "local") {
+      if(user.authProvider !== "local") {
         user.authProvider = "google";
       }
 
