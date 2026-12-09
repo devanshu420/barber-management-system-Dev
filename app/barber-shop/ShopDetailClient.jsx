@@ -3,9 +3,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import axios from "axios";
-import { motion } from "framer-motion";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
   Edit2,
@@ -20,10 +18,97 @@ import {
 
 const API_BASE = `${process.env.NEXT_PUBLIC_API_URL}/api`;
 
+const fadeUp = {
+  hidden: { opacity: 0, y: 28 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] },
+  },
+};
+
+const stagger = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.12 } },
+};
+
+const STATUS_DOT = {
+  completed: "bg-[#A5A29B]",
+  confirmed: "bg-[#67DCE5]",
+  cancelled: "bg-red-400",
+  pending: "bg-amber-400",
+};
+
+const STATUS_TEXT = {
+  completed: "text-[#EDEBE6]",
+  confirmed: "text-[#67DCE5]",
+  cancelled: "text-red-300",
+  pending: "text-amber-300",
+};
+
+const inputCls =
+  "w-full border border-white/10 bg-[#08090A] px-4 py-3 text-sm text-[#F5F3EE] placeholder:text-[#A5A29B]/60 transition-colors duration-300 focus:border-[#67DCE5]/70 focus:outline-none";
+
+const labelCls =
+  "mb-2 block text-[11px] font-semibold uppercase tracking-[0.22em] text-[#A5A29B]";
+
+const btnPrimary =
+  "inline-flex items-center justify-center gap-2 bg-[#67DCE5] px-6 py-3.5 text-sm font-semibold uppercase tracking-[0.08em] text-[#04191B] transition-colors duration-300 hover:bg-[#8FE7EE] disabled:cursor-not-allowed disabled:opacity-50";
+
+const btnOutline =
+  "inline-flex items-center justify-center gap-2 border border-white/10 px-5 py-3.5 text-sm font-medium text-[#EDEBE6] transition-colors duration-300 hover:border-[#67DCE5]/70 hover:text-[#67DCE5]";
+
+const Eyebrow = ({ children }) => (
+  <p className="mb-6 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#67DCE5]/80">
+    <span className="h-px w-8 bg-[#67DCE5]/60" />
+    {children}
+  </p>
+);
+
+const SectionHead = ({ eyebrow, children, right }) => (
+  <motion.div
+    initial="hidden"
+    whileInView="visible"
+    viewport={{ once: true, amount: 0.25 }}
+    variants={stagger}
+    className="mb-10 flex flex-col gap-4 sm:mb-12 sm:flex-row sm:items-end sm:justify-between"
+  >
+    <div>
+      <motion.div variants={fadeUp}>
+        <Eyebrow>{eyebrow}</Eyebrow>
+      </motion.div>
+      <motion.h2
+        variants={fadeUp}
+        className="text-3xl font-bold uppercase leading-[1.02] tracking-[-0.03em] text-[#F5F3EE] sm:text-4xl lg:text-5xl"
+      >
+        {children}
+      </motion.h2>
+    </div>
+    {right && (
+      <motion.div
+        variants={fadeUp}
+        className="text-xs font-semibold uppercase tracking-[0.22em] text-[#67DCE5]"
+      >
+        {right}
+      </motion.div>
+    )}
+  </motion.div>
+);
+
+const FieldBlock = ({ label, children }) => (
+  <div className="border-t border-white/[0.07] py-8">
+    <h3 className="mb-4 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#67DCE5]/75">
+      {label}
+    </h3>
+    {children}
+  </div>
+);
+
 export default function ShopDetailClient() {
   const params = useParams();
   const shopId = params?.shopId;
   const router = useRouter();
+  const prefersReducedMotion = useReducedMotion();
 
   const [shop, setShop] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -39,16 +124,19 @@ export default function ShopDetailClient() {
   const [updatingBookingId, setUpdatingBookingId] = useState(null);
 
   const [toast, setToast] = useState(null);
-
-  const cursorRef = useRef(null);
-  const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
-  const [isVisible, setIsVisible] = useState(false);
-  const [hovering, setHovering] = useState(false);
+  const toastTimer = useRef(null);
 
   const showToast = (message, type = "success") => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast({ message, type });
-    setTimeout(() => setToast(null), 3000);
+    toastTimer.current = setTimeout(() => setToast(null), 3000);
   };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    };
+  }, []);
 
   useEffect(() => {
     async function fetchShop() {
@@ -280,76 +368,20 @@ export default function ShopDetailClient() {
     }
   };
 
-  const getStatusColor = (status) => {
-    switch (status?.toLowerCase()) {
-      case "completed":
-        return "bg-indigo-500/15 text-indigo-300 border border-indigo-500/40";
-      case "confirmed":
-        return "bg-cyan-500/15 text-cyan-300 border border-cyan-500/40";
-      case "cancelled":
-        return "bg-red-500/15 text-red-300 border border-red-500/40";
-      case "pending":
-        return "bg-yellow-500/15 text-yellow-300 border border-yellow-300/40";
-      default:
-        return "bg-slate-700/40 text-slate-200 border border-slate-600/60";
-    }
+  const statusKey = (status) => {
+    const k = status?.toLowerCase();
+    return STATUS_DOT[k] ? k : null;
   };
 
-  useEffect(() => {
-    const handleMouseMove = (e) => {
-      setCursorPos({ x: e.clientX, y: e.clientY });
-      setIsVisible(true);
-    };
-    const handleMouseLeave = () => setIsVisible(false);
-    const handleMouseEnter = () => setIsVisible(true);
-
-    window.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseleave", handleMouseLeave);
-    document.addEventListener("mouseenter", handleMouseEnter);
-
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseleave", handleMouseLeave);
-      document.removeEventListener("mouseenter", handleMouseEnter);
-    };
-  }, []);
-
-  useEffect(() => {
-    const original = document.body.style.cursor;
-    document.body.style.cursor = "none";
-    return () => {
-      document.body.style.cursor = original || "auto";
-    };
-  }, []);
-
-  useEffect(() => {
-    const handleMouseEnter = () => setHovering(true);
-    const handleMouseLeave = () => setHovering(false);
-
-    const elements = document.querySelectorAll(
-      "button, a, [tabindex]:not([tabindex='-1']), input, textarea, label"
-    );
-
-    elements.forEach((el) => {
-      el.addEventListener("mouseenter", handleMouseEnter);
-      el.addEventListener("mouseleave", handleMouseLeave);
-    });
-
-    return () => {
-      elements.forEach((el) => {
-        el.removeEventListener("mouseenter", handleMouseEnter);
-        el.removeEventListener("mouseleave", handleMouseLeave);
-      });
-    };
-  }, []);
+  const tap = prefersReducedMotion ? undefined : { scale: 0.98 };
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#020617] via-[#050816] to-black px-4 text-cyan-300">
+      <div className="flex min-h-screen items-center justify-center bg-[#08090A] px-4">
         <motion.div
-          animate={{ opacity: [0.3, 1, 0.3], y: [0, -6, 0] }}
+          animate={prefersReducedMotion ? undefined : { opacity: [0.3, 1, 0.3] }}
           transition={{ duration: 1.5, repeat: Infinity }}
-          className="text-center text-sm tracking-wide sm:text-base"
+          className="text-center text-xs font-semibold uppercase tracking-[0.28em] text-[#A5A29B]"
         >
           Loading shop details...
         </motion.div>
@@ -359,686 +391,693 @@ export default function ShopDetailClient() {
 
   if (error || !shop) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-gradient-to-br from-[#020617] via-black to-[#020617] px-4 text-gray-300">
-        <div className="relative w-full max-w-md rounded-2xl border border-red-500/30 bg-red-500/5 p-5 shadow-xl backdrop-blur-xl sm:p-6">
-          <div className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-br from-red-500/10 via-transparent to-cyan-500/10" />
-          <div className="relative space-y-3 text-center">
-            <h1 className="text-xl font-semibold text-red-400 sm:text-2xl">
-              Error
-            </h1>
-            <p className="text-sm sm:text-base">{error || "Shop not found"}</p>
-            <p className="break-all text-[11px] text-gray-500 sm:text-xs">
-              Shop ID: <span className="text-cyan-400">{shopId}</span>
-            </p>
-            <Button
-              onClick={() => router.back()}
-              className="mt-2 rounded-full bg-gradient-to-r from-cyan-500 to-teal-400 px-6 py-2 font-semibold text-black shadow-lg shadow-cyan-500/30"
-            >
-              Go back
-            </Button>
-          </div>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#08090A] px-5 text-[#EDEBE6]">
+        <div className="w-full max-w-md border border-white/10 bg-[#0D0F11] p-8 sm:p-10">
+          <p className="mb-6 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-red-300/80">
+            <span className="h-px w-8 bg-red-300/60" />
+            Error
+          </p>
+          <h1 className="text-3xl font-bold uppercase leading-[1.02] tracking-[-0.03em] text-[#F5F3EE]">
+            Something went wrong.
+          </h1>
+          <p className="mt-4 text-sm leading-relaxed text-[#A5A29B]">
+            {error || "Shop not found"}
+          </p>
+          <p className="mt-3 break-all text-[11px] uppercase tracking-[0.18em] text-[#A5A29B]">
+            Shop ID: <span className="text-[#67DCE5]">{shopId}</span>
+          </p>
+          <button
+            onClick={() => router.back()}
+            className={`${btnPrimary} mt-8`}
+          >
+            Go back
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <>
-      <div
-        ref={cursorRef}
-        className="pointer-events-none fixed left-0 top-0 z-[9999] hidden md:block"
-        style={{
-          transform: `translate(calc(${cursorPos.x}px - 50%), calc(${cursorPos.y}px - 50%))`,
-          opacity: isVisible ? 1 : 0,
-          transition: "opacity 0.2s ease-out",
-        }}
-      >
-        <div
-          className={`h-5 w-5 rounded-full border-2 transition-all duration-150 ${
-            hovering
-              ? "border-cyan-300 bg-cyan-200/40 shadow-[0_0_18px_rgba(34,211,238,0.8)]"
-              : "border-cyan-500 bg-cyan-400/30 shadow-[0_0_12px_rgba(56,189,248,0.7)]"
-          }`}
-        />
-      </div>
-
-      {toast && (
-        <motion.div
-          initial={{ opacity: 0, y: -16 }}
-          animate={{ opacity: 1, y: 0 }}
-          className={`fixed right-3 top-4 z-[9998] max-w-[calc(100vw-24px)] rounded-2xl px-4 py-2.5 text-xs font-medium shadow-xl backdrop-blur-md sm:right-5 sm:top-5 sm:max-w-md sm:text-sm ${
-            toast.type === "success" || toast.type === "info"
-              ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-              : "border border-red-500/40 bg-red-500/15 text-red-200"
-          }`}
-        >
-          <span>{toast.message}</span>
-        </motion.div>
-      )}
-
-      <div className="relative min-h-screen overflow-hidden bg-gradient-to-br from-[#020617] via-[#050816] to-black px-3 py-6 font-[system-ui] text-slate-100 sm:px-5 sm:py-8 lg:px-10 lg:py-10">
-        <div className="pointer-events-none fixed -right-32 -top-40 h-80 w-80 rounded-full bg-cyan-500/20 blur-3xl" />
-        <div className="pointer-events-none fixed -bottom-40 -left-32 h-80 w-80 rounded-full bg-purple-500/20 blur-3xl" />
-
-        <div className="relative mx-auto w-full max-w-6xl space-y-6 sm:space-y-8">
+    <section className="relative min-h-screen w-full overflow-hidden bg-[#08090A] text-[#EDEBE6]">
+      {/* Toast */}
+      <AnimatePresence>
+        {toast && (
           <motion.div
+            key={toast.message}
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center lg:justify-between"
+            exit={{ opacity: 0, y: -16 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+            role="status"
+            className={`fixed right-4 top-4 z-[9998] flex max-w-[calc(100vw-2rem)] items-center gap-3 border bg-[#0D0F11] px-4 py-3 text-sm text-[#F5F3EE] sm:right-6 sm:top-6 sm:max-w-md ${
+              toast.type === "success" || toast.type === "info"
+                ? "border-[#67DCE5]/50"
+                : "border-red-400/50"
+            }`}
           >
-            <button
-              onClick={() => router.back()}
-              className="inline-flex w-fit items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-2 text-xs text-cyan-300 backdrop-blur-sm transition hover:text-teal-300 sm:text-sm"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back to shops</span>
-            </button>
-
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Button
-                onClick={handleToggleBookings}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-500 px-4 py-2 text-xs text-white shadow-lg shadow-fuchsia-500/40 sm:w-auto sm:text-sm"
-              >
-                <Calendar className="h-4 w-4" />
-                {showBookings ? "Hide bookings" : "View bookings"}
-              </Button>
-
-              <Button
-                onClick={() => setEditing((s) => !s)}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-cyan-500 to-teal-400 px-4 py-2 text-xs text-black shadow-lg shadow-cyan-500/40 sm:w-auto sm:text-sm"
-              >
-                {editing ? (
-                  <>
-                    <X className="h-4 w-4" />
-                    Cancel edit
-                  </>
-                ) : (
-                  <>
-                    <Edit2 className="h-4 w-4" />
-                    Edit shop
-                  </>
-                )}
-              </Button>
-            </div>
+            <span
+              className={`h-1.5 w-1.5 shrink-0 ${
+                toast.type === "success" || toast.type === "info"
+                  ? "bg-[#67DCE5]"
+                  : "bg-red-400/80"
+              }`}
+            />
+            <span className="min-w-0 break-words">{toast.message}</span>
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      <div className="mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 sm:py-16 lg:px-10 lg:py-20">
+        {/* Top bar */}
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={fadeUp}
+          className="mb-14 flex flex-col gap-4 sm:mb-20 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <button
+            onClick={() => router.back()}
+            className="group inline-flex w-fit items-center gap-2.5 border-b border-white/15 pb-1.5 text-sm font-medium text-[#EDEBE6] transition-colors duration-300 hover:border-[#67DCE5]/70"
+          >
+            <ArrowLeft className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-0.5 group-hover:text-[#67DCE5]" />
+            Back to shops
+          </button>
+
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <motion.button
+              whileTap={tap}
+              onClick={handleToggleBookings}
+              className={`${btnOutline} ${
+                showBookings ? "border-[#67DCE5]/60 text-[#67DCE5]" : ""
+              }`}
+            >
+              <Calendar className="h-4 w-4" strokeWidth={1.5} />
+              {showBookings ? "Hide bookings" : "View bookings"}
+            </motion.button>
+
+            <motion.button
+              whileTap={tap}
+              onClick={() => setEditing((s) => !s)}
+              className={editing ? btnOutline : btnPrimary}
+            >
+              {editing ? (
+                <>
+                  <X className="h-4 w-4" strokeWidth={1.5} />
+                  Cancel edit
+                </>
+              ) : (
+                <>
+                  <Edit2 className="h-4 w-4" strokeWidth={1.5} />
+                  Edit shop
+                </>
+              )}
+            </motion.button>
+          </div>
+        </motion.div>
+
+        {/* Hero */}
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={stagger}
+          className="mb-16 flex flex-col gap-10 sm:mb-20 lg:mb-24 lg:flex-row lg:items-end lg:justify-between"
+        >
+          <div className="min-w-0 max-w-4xl">
+            <motion.div variants={fadeUp}>
+              <Eyebrow>BarberBook / Shop Details</Eyebrow>
+            </motion.div>
+            <motion.h1
+              variants={fadeUp}
+              className="break-words text-4xl font-bold uppercase leading-[0.95] tracking-[-0.04em] text-[#F5F3EE] sm:text-6xl lg:text-7xl"
+            >
+              {shop.shopName}
+            </motion.h1>
+            <motion.p
+              variants={fadeUp}
+              className="mt-7 max-w-xl text-base leading-relaxed text-[#A5A29B] sm:text-lg"
+            >
+              Manage details and bookings for this barbershop.
+            </motion.p>
+          </div>
 
           <motion.div
-            initial={{ opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex flex-col gap-4 rounded-2xl border border-slate-800/80 bg-slate-900/60 px-4 py-4 shadow-[0_18px_45px_rgba(15,23,42,0.85)] backdrop-blur-xl sm:px-5 sm:py-4 lg:flex-row lg:items-center lg:justify-between"
+            variants={fadeUp}
+            className="flex gap-10 border-t border-white/[0.07] pt-6 lg:border-t-0 lg:pt-0"
           >
-            <div className="min-w-0">
-              <h1 className="break-words text-lg font-semibold sm:text-2xl">
-                {shop.shopName}
-              </h1>
-              <p className="mt-1 text-xs text-slate-400 sm:text-sm">
-                Manage details and bookings for this barbershop.
+            <div>
+              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#A5A29B]">
+                <Users className="h-3.5 w-3.5 text-[#67DCE5]" strokeWidth={1.5} />
+                Staff
+              </p>
+              <p className="mt-2 text-4xl font-bold tracking-[-0.03em] text-[#F5F3EE]">
+                {shop.staff?.length || 0}
               </p>
             </div>
-
-            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-300 sm:gap-4 sm:text-sm">
-              <span className="inline-flex items-center gap-1.5">
-                <Users className="h-4 w-4 text-cyan-300" />
-                {shop.staff?.length || 0} staff
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Calendar className="h-4 w-4 text-emerald-300" />
-                {shop.services?.length || 0} services
-              </span>
+            <div>
+              <p className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#A5A29B]">
+                <Calendar className="h-3.5 w-3.5 text-[#67DCE5]" strokeWidth={1.5} />
+                Services
+              </p>
+              <p className="mt-2 text-4xl font-bold tracking-[-0.03em] text-[#F5F3EE]">
+                {shop.services?.length || 0}
+              </p>
             </div>
           </motion.div>
+        </motion.div>
 
-          <div className="space-y-6 sm:space-y-8">
-            {!showBookings && (
-              <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-                <Card className="rounded-2xl border border-slate-800/80 bg-slate-900/70 shadow-[0_16px_40px_rgba(15,23,42,0.8)] backdrop-blur-xl">
-                  <CardHeader className="border-b border-slate-800/80 pb-4">
-                    <CardTitle className="text-base text-slate-100 sm:text-lg">
-                      Shop details
-                    </CardTitle>
-                  </CardHeader>
+        {/* Shop details */}
+        {!showBookings && (
+          <div>
+            <SectionHead eyebrow="Your Business">
+              Shop <span className="text-[#67DCE5]">details.</span>
+            </SectionHead>
 
-                  <CardContent className="space-y-6 pt-5 sm:space-y-7">
-                    {!editing ? (
-                      <>
-                        <div className="mt-2 space-y-3 sm:mt-4">
-                          <h3 className="text-xs uppercase tracking-[0.18em] text-slate-500">
-                            Shop image
-                          </h3>
+            {!editing ? (
+              <motion.div
+                initial="hidden"
+                animate="visible"
+                variants={stagger}
+              >
+                <motion.div
+                  variants={fadeUp}
+                  className="group relative mb-10 aspect-[16/10] w-full overflow-hidden border border-white/[0.07] bg-[#0D0F11] lg:aspect-[21/9]"
+                >
+                  <img
+                    src={shop?.image?.url || "/placeholder.jpg"}
+                    alt="shop"
+                    onError={(e) => {
+                      e.currentTarget.src = "/placeholder.jpg";
+                    }}
+                    className="h-full w-full object-cover object-top opacity-70 grayscale transition-all duration-700 ease-out group-hover:scale-[1.03] group-hover:opacity-100 group-hover:grayscale-0"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#08090A] via-[#08090A]/25 to-transparent" />
+                </motion.div>
 
-                          <div className="flex justify-center">
-                            <div className="w-full max-w-3xl">
-                              <img
-                                src={shop?.image?.url || "/placeholder.jpg"}
-                                alt="shop"
-                                onError={(e) => {
-                                  e.currentTarget.src = "/placeholder.jpg";
-                                }}
-                                className="h-auto max-h-[220px] w-full rounded-xl border border-slate-800 object-cover object-top sm:max-h-72"
-                              />
-                            </div>
+                <motion.div variants={fadeUp} className="grid lg:grid-cols-2 lg:gap-16">
+                  <FieldBlock label="Description">
+                    <p className="max-w-xl text-base leading-relaxed text-[#A5A29B]">
+                      {shop.description || "No description provided."}
+                    </p>
+                  </FieldBlock>
+
+                  <FieldBlock label="Location">
+                    <p className="break-words text-base text-[#EDEBE6]">
+                      {shop.location?.address || "N/A"}
+                    </p>
+                    <p className="mt-1.5 text-sm text-[#A5A29B]">
+                      {shop.location?.city || "N/A"},{" "}
+                      {shop.location?.state || "N/A"}{" "}
+                      {shop.location?.zipCode || ""}
+                    </p>
+                  </FieldBlock>
+                </motion.div>
+
+                <motion.div variants={fadeUp}>
+                  <FieldBlock label="Services">
+                    {shop.services?.length ? (
+                      <div className="grid grid-cols-1 border-t border-white/[0.07] sm:grid-cols-2 lg:grid-cols-3">
+                        {shop.services.map((s, i) => (
+                          <div
+                            key={i}
+                            className="group border-b border-white/[0.07] py-6 sm:px-6 sm:[&:nth-child(2n+1)]:pl-0 lg:[&:nth-child(2n+1)]:pl-6 lg:[&:nth-child(3n+1)]:pl-0"
+                          >
+                            <span className="mb-3 block text-xs font-semibold tracking-[0.22em] text-[#67DCE5]/75">
+                              {String(i + 1).padStart(2, "0")}
+                            </span>
+                            <p className="text-xl font-bold tracking-[-0.015em] text-[#F5F3EE]">
+                              {s.name}
+                            </p>
+                            <p className="mt-1.5 text-sm text-[#A5A29B]">
+                              ₹{s.price} • {s.duration} mins
+                            </p>
+                            <p className="mt-1 text-[11px] uppercase tracking-[0.18em] text-[#A5A29B]/80">
+                              Category: {s.category || "N/A"}
+                            </p>
+                            <div className="mt-5 h-px w-10 bg-white/10 transition-all duration-500 group-hover:w-16 group-hover:bg-[#67DCE5]/70" />
                           </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-[#A5A29B]">
+                        No services added yet.
+                      </p>
+                    )}
+                  </FieldBlock>
+                </motion.div>
+              </motion.div>
+            ) : (
+              <motion.form
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                onSubmit={handleSubmit}
+                className="border border-white/[0.07] bg-[#0D0F11] px-5 sm:px-10"
+              >
+                <div className="py-8">
+                  <label className={labelCls}>Shop name</label>
+                  <input
+                    type="text"
+                    name="shopName"
+                    value={formData.shopName || ""}
+                    onChange={handleInputChange}
+                    className={inputCls}
+                  />
+                </div>
+
+                <div className="border-t border-white/[0.07] py-8">
+                  <label className={labelCls}>Description</label>
+                  <textarea
+                    name="description"
+                    value={formData.description || ""}
+                    onChange={handleInputChange}
+                    rows={4}
+                    className={`${inputCls} resize-none`}
+                  />
+                </div>
+
+                <div className="border-t border-white/[0.07] py-8">
+                  <h3 className={labelCls}>Location</h3>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {["address", "city", "state", "zipCode"].map((key) => (
+                      <input
+                        key={key}
+                        type="text"
+                        name={key}
+                        placeholder={key.charAt(0).toUpperCase() + key.slice(1)}
+                        value={formData.location?.[key] || ""}
+                        onChange={handleLocationChange}
+                        className={inputCls}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-4 border-t border-white/[0.07] py-8">
+                  <label className={labelCls}>Edit shop image</label>
+
+                  <div className="relative aspect-[16/10] w-full overflow-hidden border border-white/[0.07] bg-[#08090A] sm:aspect-[21/9]">
+                    <img
+                      src={
+                        imagePreview
+                          ? imagePreview
+                          : shop?.image?.url
+                          ? shop.image.url
+                          : "/placeholder.jpg"
+                      }
+                      alt="preview"
+                      onError={(e) => {
+                        e.currentTarget.src = "/placeholder.jpg";
+                      }}
+                      className="h-full w-full object-cover object-top"
+                    />
+                  </div>
+
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    className="w-full text-sm text-[#A5A29B] file:mr-4 file:cursor-pointer file:border file:border-white/10 file:bg-transparent file:px-4 file:py-2.5 file:text-xs file:font-semibold file:uppercase file:tracking-[0.12em] file:text-[#EDEBE6] hover:file:border-[#67DCE5]/70 hover:file:text-[#67DCE5]"
+                  />
+                </div>
+
+                <div className="border-t border-white/[0.07] py-8">
+                  <h3 className={labelCls}>Services</h3>
+
+                  <div className="space-y-3">
+                    {(formData.services || []).map((service, index) => (
+                      <div
+                        key={index}
+                        className="space-y-3 border border-white/[0.07] bg-[#08090A] p-4"
+                      >
+                        <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+                          <input
+                            type="text"
+                            placeholder="Service name"
+                            value={service.name || ""}
+                            onChange={(e) =>
+                              updateServiceField(index, "name", e.target.value)
+                            }
+                            className={inputCls}
+                          />
+                          <input
+                            type="number"
+                            placeholder="Price (₹)"
+                            value={service.price || ""}
+                            onChange={(e) =>
+                              updateServiceField(index, "price", e.target.value)
+                            }
+                            className={inputCls}
+                          />
+                          <input
+                            type="number"
+                            placeholder="Duration (mins)"
+                            value={service.duration || ""}
+                            onChange={(e) =>
+                              updateServiceField(index, "duration", e.target.value)
+                            }
+                            className={inputCls}
+                          />
                         </div>
 
-                        <div>
-                          <h3 className="mb-1.5 text-xs uppercase tracking-[0.18em] text-slate-500">
-                            Description
-                          </h3>
-                          <p className="text-sm leading-relaxed text-slate-200">
-                            {shop.description || "No description provided."}
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = (formData.services || []).filter(
+                                (_, i) => i !== index
+                              );
+                              setFormData((prev) => ({
+                                ...prev,
+                                services: updated,
+                              }));
+                            }}
+                            className="text-xs font-semibold uppercase tracking-[0.18em] text-[#A5A29B] transition-colors duration-300 hover:text-red-300"
+                          >
+                            Delete Service
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        services: [
+                          ...(prev.services || []),
+                          { name: "", price: "", duration: "", category: "" },
+                        ],
+                      }))
+                    }
+                    className="mt-4 border-b border-white/15 pb-1 text-sm font-medium text-[#67DCE5] transition-colors duration-300 hover:border-[#67DCE5]/70 hover:text-[#8FE7EE]"
+                  >
+                    + Add Service
+                  </button>
+                </div>
+
+                <div className="border-t border-white/[0.07] py-8">
+                  <h3 className={labelCls}>Staff</h3>
+
+                  <div className="space-y-3">
+                    {(formData.staff || []).map((member, index) => (
+                      <div
+                        key={index}
+                        className="space-y-3 border border-white/[0.07] bg-[#08090A] p-4"
+                      >
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          <input
+                            type="text"
+                            placeholder="Name"
+                            value={member.name || ""}
+                            onChange={(e) =>
+                              updateStaffField(index, "name", e.target.value)
+                            }
+                            className={inputCls}
+                          />
+                          <input
+                            type="text"
+                            placeholder="Phone"
+                            value={member.phone || ""}
+                            onChange={(e) =>
+                              updateStaffField(index, "phone", e.target.value)
+                            }
+                            className={inputCls}
+                          />
+                        </div>
+
+                        <div className="flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = (formData.staff || []).filter(
+                                (_, i) => i !== index
+                              );
+                              setFormData((prev) => ({
+                                ...prev,
+                                staff: updated,
+                              }));
+                            }}
+                            className="text-xs font-semibold uppercase tracking-[0.18em] text-[#A5A29B] transition-colors duration-300 hover:text-red-300"
+                          >
+                            Remove Staff
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFormData((prev) => ({
+                        ...prev,
+                        staff: [...(prev.staff || []), { name: "", phone: "" }],
+                      }))
+                    }
+                    className="mt-4 border-b border-white/15 pb-1 text-sm font-medium text-[#67DCE5] transition-colors duration-300 hover:border-[#67DCE5]/70 hover:text-[#8FE7EE]"
+                  >
+                    + Add Staff
+                  </button>
+                </div>
+
+                <div className="flex flex-col gap-3 border-t border-white/[0.07] py-8 sm:flex-row">
+                  <button
+                    type="submit"
+                    disabled={updating}
+                    className={`${btnPrimary} flex-1`}
+                  >
+                    <Save className="h-4 w-4" strokeWidth={1.75} />
+                    {updating ? "Saving..." : "Save changes"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditing(false);
+                      setImagePreview(null);
+                      setFormData(shop);
+                    }}
+                    className={`${btnOutline} flex-1 uppercase tracking-[0.08em] font-semibold`}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </motion.form>
+            )}
+          </div>
+        )}
+
+        {/* Bookings */}
+        {showBookings && (
+          <div>
+            <SectionHead
+              eyebrow="Booking Activity"
+              right={`Total: ${bookings.length}`}
+            >
+              Shop <span className="text-[#67DCE5]">bookings.</span>
+            </SectionHead>
+
+            {bookingsLoading ? (
+              <motion.div
+                animate={prefersReducedMotion ? undefined : { opacity: [0.3, 1, 0.3] }}
+                transition={{ duration: 1.5, repeat: Infinity }}
+                className="border-y border-white/[0.07] py-16 text-center text-xs font-semibold uppercase tracking-[0.28em] text-[#A5A29B]"
+              >
+                Loading bookings...
+              </motion.div>
+            ) : bookings.length ? (
+              <div className="grid grid-cols-1 gap-px border border-white/[0.07] bg-white/[0.07] lg:grid-cols-2">
+                {bookings.map((booking, i) => {
+                  const bookingNumberLabel = booking.bookingNumber || "N/A";
+                  const key = statusKey(booking.status);
+                  const busy = updatingBookingId === booking._id;
+
+                  return (
+                    <motion.div
+                      key={booking._id || i}
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.5,
+                        ease: [0.22, 1, 0.36, 1],
+                        delay: i * 0.04,
+                      }}
+                      className="bg-[#08090A] p-6 sm:p-8"
+                    >
+                      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold tracking-[0.22em] text-[#67DCE5]/75">
+                            BOOKING
+                          </p>
+                          <p className="mt-1.5 break-words text-2xl font-bold tracking-[-0.015em] text-[#F5F3EE]">
+                            #{bookingNumberLabel}
                           </p>
                         </div>
 
-                        <div>
-                          <h3 className="mb-1.5 text-xs uppercase tracking-[0.18em] text-slate-500">
-                            Location
-                          </h3>
-                          <div className="space-y-1 text-sm text-slate-200">
-                            <p>{shop.location?.address || "N/A"}</p>
-                            <p className="text-slate-400">
-                              {shop.location?.city || "N/A"},{" "}
-                              {shop.location?.state || "N/A"}{" "}
-                              {shop.location?.zipCode || ""}
-                            </p>
-                          </div>
-                        </div>
-
-                        <div>
-                          <h3 className="mb-1.5 text-xs uppercase tracking-[0.18em] text-slate-500">
-                            Services
-                          </h3>
-
-                          {shop.services?.length ? (
-                            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                              {shop.services.map((s, i) => (
-                                <motion.div
-                                  key={i}
-                                  whileHover={{ y: -2, scale: 1.01 }}
-                                  className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-sm"
-                                >
-                                  <p className="font-medium text-slate-100">
-                                    {s.name}
-                                  </p>
-                                  <p className="mt-0.5 text-slate-400">
-                                    ₹{s.price} • {s.duration} mins
-                                  </p>
-                                  <p className="mt-1 text-[11px] text-slate-500">
-                                    Category: {s.category || "N/A"}
-                                  </p>
-                                </motion.div>
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="text-sm text-slate-400">
-                              No services added yet.
-                            </p>
-                          )}
-                        </div>
-                      </>
-                    ) : (
-                      <form onSubmit={handleSubmit} className="space-y-6">
-                        <div>
-                          <label className="mb-1.5 block text-xs uppercase tracking-[0.18em] text-slate-500">
-                            Shop name
-                          </label>
-                          <input
-                            type="text"
-                            name="shopName"
-                            value={formData.shopName || ""}
-                            onChange={handleInputChange}
-                            className="w-full rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2.5 text-sm text-slate-100 focus:border-cyan-400 focus:outline-none"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="mb-1.5 block text-xs uppercase tracking-[0.18em] text-slate-500">
-                            Description
-                          </label>
-                          <textarea
-                            name="description"
-                            value={formData.description || ""}
-                            onChange={handleInputChange}
-                            rows={4}
-                            className="w-full resize-none rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2.5 text-sm text-slate-100 focus:border-cyan-400 focus:outline-none"
-                          />
-                        </div>
-
-                        <div>
-                          <h3 className="mb-2 text-xs uppercase tracking-[0.18em] text-slate-500">
-                            Location
-                          </h3>
-                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                            {["address", "city", "state", "zipCode"].map((key) => (
-                              <input
-                                key={key}
-                                type="text"
-                                name={key}
-                                placeholder={key.charAt(0).toUpperCase() + key.slice(1)}
-                                value={formData.location?.[key] || ""}
-                                onChange={handleLocationChange}
-                                className="w-full rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2.5 text-sm text-slate-100 focus:border-cyan-400 focus:outline-none"
-                              />
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="space-y-3">
-                          <label className="block text-xs uppercase tracking-[0.18em] text-slate-500">
-                            Edit shop image
-                          </label>
-
-                          <div className="flex justify-center">
-                            <div className="w-full max-w-3xl">
-                              <img
-                                src={
-                                  imagePreview
-                                    ? imagePreview
-                                    : shop?.image?.url
-                                    ? shop.image.url
-                                    : "/placeholder.jpg"
-                                }
-                                alt="preview"
-                                onError={(e) => {
-                                  e.currentTarget.src = "/placeholder.jpg";
-                                }}
-                                className="h-52 w-full rounded-xl border border-slate-800 object-cover object-top sm:h-56"
-                              />
-                            </div>
-                          </div>
-
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handleImageChange}
-                            className="w-full text-sm text-slate-300 file:mr-4 file:rounded-full file:border-0 file:bg-cyan-500 file:px-4 file:py-2 file:text-sm file:font-semibold file:text-black hover:file:bg-cyan-400"
-                          />
-                        </div>
-
-                        <div>
-                          <h3 className="mb-3 text-xs uppercase tracking-[0.18em] text-slate-500">
-                            Services
-                          </h3>
-
-                          <div className="space-y-3">
-                            {(formData.services || []).map((service, index) => (
-                              <div
-                                key={index}
-                                className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4"
-                              >
-                                <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-                                  <input
-                                    type="text"
-                                    placeholder="Service name"
-                                    value={service.name || ""}
-                                    onChange={(e) =>
-                                      updateServiceField(index, "name", e.target.value)
-                                    }
-                                    className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none"
-                                  />
-
-                                  <input
-                                    type="number"
-                                    placeholder="Price (₹)"
-                                    value={service.price || ""}
-                                    onChange={(e) =>
-                                      updateServiceField(index, "price", e.target.value)
-                                    }
-                                    className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none"
-                                  />
-
-                                  <input
-                                    type="number"
-                                    placeholder="Duration (mins)"
-                                    value={service.duration || ""}
-                                    onChange={(e) =>
-                                      updateServiceField(index, "duration", e.target.value)
-                                    }
-                                    className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none"
-                                  />
-                                </div>
-
-                                <div className="flex justify-end">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const updated = (formData.services || []).filter(
-                                        (_, i) => i !== index
-                                      );
-                                      setFormData((prev) => ({
-                                        ...prev,
-                                        services: updated,
-                                      }));
-                                    }}
-                                    className="text-xs text-red-400 transition hover:text-red-300"
-                                  >
-                                    Delete Service
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setFormData((prev) => ({
-                                ...prev,
-                                services: [
-                                  ...(prev.services || []),
-                                  { name: "", price: "", duration: "", category: "" },
-                                ],
-                              }))
-                            }
-                            className="mt-3 text-sm text-cyan-400 transition hover:text-cyan-300"
-                          >
-                            + Add Service
-                          </button>
-                        </div>
-
-                        <div>
-                          <h3 className="mb-3 text-xs uppercase tracking-[0.18em] text-slate-500">
-                            Staff
-                          </h3>
-
-                          <div className="space-y-3">
-                            {(formData.staff || []).map((member, index) => (
-                              <div
-                                key={index}
-                                className="space-y-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4"
-                              >
-                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                  <input
-                                    type="text"
-                                    placeholder="Name"
-                                    value={member.name || ""}
-                                    onChange={(e) =>
-                                      updateStaffField(index, "name", e.target.value)
-                                    }
-                                    className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none"
-                                  />
-
-                                  <input
-                                    type="text"
-                                    placeholder="Phone"
-                                    value={member.phone || ""}
-                                    onChange={(e) =>
-                                      updateStaffField(index, "phone", e.target.value)
-                                    }
-                                    className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white placeholder:text-slate-400 focus:border-cyan-400 focus:outline-none"
-                                  />
-                                </div>
-
-                                <div className="flex justify-end">
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const updated = (formData.staff || []).filter(
-                                        (_, i) => i !== index
-                                      );
-                                      setFormData((prev) => ({
-                                        ...prev,
-                                        staff: updated,
-                                      }));
-                                    }}
-                                    className="text-xs text-red-400 transition hover:text-red-300"
-                                  >
-                                    Remove Staff
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setFormData((prev) => ({
-                                ...prev,
-                                staff: [...(prev.staff || []), { name: "", phone: "" }],
-                              }))
-                            }
-                            className="mt-3 text-sm text-cyan-400 transition hover:text-cyan-300"
-                          >
-                            + Add Staff
-                          </button>
-                        </div>
-
-                        <div className="flex flex-col gap-3 pt-2 sm:flex-row">
-                          <Button
-                            type="submit"
-                            disabled={updating}
-                            className="flex-1 rounded-full bg-gradient-to-r from-cyan-500 to-teal-400 text-sm font-semibold text-black disabled:opacity-50"
-                          >
-                            <Save className="mr-2 h-4 w-4" />
-                            {updating ? "Saving..." : "Save changes"}
-                          </Button>
-
-                          <Button
-                            type="button"
-                            onClick={() => {
-                              setEditing(false);
-                              setImagePreview(null);
-                              setFormData(shop);
-                            }}
-                            className="flex-1 rounded-full border border-slate-600 bg-slate-800 text-sm text-white transition hover:bg-slate-700"
-                          >
-                            Cancel
-                          </Button>
-                        </div>
-                      </form>
-                    )}
-                  </CardContent>
-                </Card>
-              </motion.div>
-            )}
-
-            {showBookings && (
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4 shadow-[0_16px_40px_rgba(15,23,42,0.8)] backdrop-blur-xl sm:p-6"
-              >
-                <div className="mb-4 flex flex-wrap items-center gap-2">
-                  <Calendar className="h-4 w-4 text-violet-300" />
-                  <h2 className="text-base font-semibold sm:text-lg">Bookings</h2>
-                  <span className="ml-0 text-xs text-cyan-300 sm:ml-auto">
-                    Total: {bookings.length}
-                  </span>
-                </div>
-
-                {bookingsLoading ? (
-                  <motion.div
-                    animate={{ opacity: [0.3, 1, 0.3] }}
-                    transition={{ duration: 1.5, repeat: Infinity }}
-                    className="py-4 text-center text-sm text-violet-200"
-                  >
-                    Loading bookings...
-                  </motion.div>
-                ) : bookings.length ? (
-                  <div className="space-y-4">
-                    {bookings.map((booking, i) => {
-                      const bookingNumberLabel = booking.bookingNumber || "N/A";
-
-                      return (
-                        <motion.div
-                          key={booking._id || i}
-                          initial={{ opacity: 0, y: 6 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: i * 0.04 }}
-                          className="rounded-xl border border-gray-700 bg-black/40 p-4 text-sm transition hover:border-cyan-400 hover:shadow-[0_0_20px_rgba(20,220,200,0.15)]"
+                        <span
+                          className={`inline-flex w-fit items-center gap-2 border border-white/10 px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] ${
+                            key ? STATUS_TEXT[key] : "text-[#A5A29B]"
+                          }`}
                         >
-                          <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                            <div className="space-y-1">
-                              <p className="text-sm font-semibold text-white">
-                                Booking #{bookingNumberLabel}
-                              </p>
-                              <p className="text-[13px] text-slate-300">
-                                Service:{" "}
-                                <span className="text-slate-100">
-                                  {booking.serviceName || "Service not specified"}
-                                </span>
-                              </p>
-                              <p className="text-[13px] text-slate-300">
-                                Customer:{" "}
-                                <span className="text-slate-100">
-                                  {booking.userId?.name || "Customer"}
-                                </span>
-                              </p>
-                            </div>
+                          <span
+                            className={`h-1.5 w-1.5 ${
+                              key ? STATUS_DOT[key] : "bg-[#A5A29B]"
+                            }`}
+                          />
+                          {booking.status
+                            ? booking.status.charAt(0).toUpperCase() +
+                              booking.status.slice(1)
+                            : "Unknown"}
+                        </span>
+                      </div>
 
-                            <span
-                              className={`inline-flex w-fit items-center rounded-full px-3 py-1 text-xs font-medium ${getStatusColor(
-                                booking.status
-                              )}`}
-                            >
-                              {booking.status
-                                ? booking.status.charAt(0).toUpperCase() +
-                                  booking.status.slice(1)
-                                : "Unknown"}
-                            </span>
+                      <dl className="mb-6">
+                        {[
+                          [
+                            "Service",
+                            booking.serviceName || "Service not specified",
+                          ],
+                          ["Customer", booking.userId?.name || "Customer"],
+                          [
+                            "Date",
+                            booking.bookingDate
+                              ? new Date(booking.bookingDate).toLocaleDateString()
+                              : "Date not set",
+                          ],
+                          [
+                            "Time",
+                            `${booking.bookingTime?.startTime || "N/A"} – ${
+                              booking.bookingTime?.endTime || "N/A"
+                            }`,
+                          ],
+                          ...(booking.amount
+                            ? [["Amount", `₹${booking.amount}`]]
+                            : []),
+                        ].map(([label, value]) => (
+                          <div
+                            key={label}
+                            className="flex items-baseline justify-between gap-4 border-b border-white/[0.07] py-2.5 last:border-b-0"
+                          >
+                            <dt className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#A5A29B]">
+                              {label}
+                            </dt>
+                            <dd className="min-w-0 break-words text-right text-sm text-[#EDEBE6]">
+                              {value}
+                            </dd>
                           </div>
+                        ))}
+                      </dl>
 
-                          <div className="mb-3 space-y-1.5 text-sm text-gray-400">
-                            <p>
-                              Date:{" "}
-                              {booking.bookingDate
-                                ? new Date(booking.bookingDate).toLocaleDateString()
-                                : "Date not set"}
-                            </p>
-                            <p>
-                              Time: {booking.bookingTime?.startTime || "N/A"} –{" "}
-                              {booking.bookingTime?.endTime || "N/A"}
-                            </p>
-                            {booking.amount && <p>Amount: ₹{booking.amount}</p>}
-                          </div>
-
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            {booking.status !== "confirmed" &&
-                              booking.status !== "cancelled" &&
-                              booking.status !== "completed" && (
-                                <motion.button
-                                  whileHover={{ scale: 1.05 }}
-                                  whileTap={{ scale: 0.95 }}
-                                  onClick={() =>
-                                    handleBookingAction(booking._id, "confirmed")
-                                  }
-                                  disabled={updatingBookingId === booking._id}
-                                  className="flex items-center gap-1 rounded-xl bg-gradient-to-r from-cyan-500 to-teal-400 px-3 py-1.5 text-xs font-semibold text-black shadow-md shadow-cyan-500/30 disabled:cursor-not-allowed disabled:opacity-60"
-                                >
-                                  <Check className="h-3.5 w-3.5" />
-                                  {updatingBookingId === booking._id ? "..." : "Confirm"}
-                                </motion.button>
-                              )}
-
+                      <div className="flex flex-wrap gap-2">
+                        {booking.status !== "confirmed" &&
+                          booking.status !== "cancelled" &&
+                          booking.status !== "completed" && (
                             <motion.button
-                              whileHover={{ scale: 1.05 }}
-                              whileTap={{ scale: 0.95 }}
+                              whileTap={tap}
                               onClick={() =>
-                                handleBookingAction(booking._id, "cancelled")
+                                handleBookingAction(booking._id, "confirmed")
                               }
-                              disabled={
-                                updatingBookingId === booking._id ||
-                                booking.status === "confirmed" ||
-                                booking.status === "completed"
-                              }
-                              className={`flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold shadow-md ${
-                                booking.status === "confirmed" ||
-                                booking.status === "completed"
-                                  ? "cursor-not-allowed bg-slate-700 text-slate-300"
-                                  : "bg-gradient-to-r from-rose-500 to-red-400 text-white shadow-red-500/30"
-                              }`}
+                              disabled={busy}
+                              className="inline-flex items-center gap-1.5 bg-[#67DCE5] px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-[#04191B] transition-colors duration-300 hover:bg-[#8FE7EE] disabled:cursor-not-allowed disabled:opacity-60"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              {updatingBookingId === booking._id ? "..." : "Cancel"}
+                              <Check className="h-3.5 w-3.5" />
+                              {busy ? "..." : "Confirm"}
                             </motion.button>
+                          )}
 
-                            {booking.status === "confirmed" && (
-                              <motion.button
-                                whileHover={{ scale: 1.05 }}
-                                whileTap={{ scale: 0.95 }}
-                                onClick={() =>
-                                  handleBookingAction(booking._id, "completed")
-                                }
-                                disabled={updatingBookingId === booking._id}
-                                className="flex items-center gap-1 rounded-xl bg-gradient-to-r from-indigo-500 to-blue-400 px-3 py-1.5 text-xs font-semibold text-white shadow-md shadow-indigo-500/30"
-                              >
-                                <CheckCircle className="h-3.5 w-3.5" />
-                                {updatingBookingId === booking._id ? "..." : "Complete"}
-                              </motion.button>
-                            )}
-                          </div>
-                        </motion.div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <p className="py-6 text-center text-sm text-gray-400">
-                    No bookings yet for this shop.
-                  </p>
-                )}
-              </motion.div>
-            )}
+                        <motion.button
+                          whileTap={tap}
+                          onClick={() =>
+                            handleBookingAction(booking._id, "cancelled")
+                          }
+                          disabled={
+                            busy ||
+                            booking.status === "confirmed" ||
+                            booking.status === "completed"
+                          }
+                          className={`inline-flex items-center gap-1.5 border px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.08em] transition-colors duration-300 ${
+                            booking.status === "confirmed" ||
+                            booking.status === "completed"
+                              ? "cursor-not-allowed border-white/10 text-[#A5A29B]/50"
+                              : "border-red-400/50 text-red-300 hover:bg-red-400/10 disabled:cursor-not-allowed disabled:opacity-60"
+                          }`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          {busy ? "..." : "Cancel"}
+                        </motion.button>
 
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-2xl border border-slate-800/80 bg-slate-900/70 p-4 shadow-[0_16px_40px_rgba(15,23,42,0.7)] backdrop-blur-xl sm:p-6"
-            >
-              <div className="mb-4 flex items-center gap-2">
-                <Users className="h-4 w-4 text-cyan-300" />
-                <h2 className="text-base font-semibold sm:text-lg">
-                  Staff members
-                </h2>
-              </div>
-
-              {shop.staff?.length ? (
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {shop.staff.map((member, i) => (
-                    <motion.div
-                      key={i}
-                      whileHover={{ y: -2, scale: 1.01 }}
-                      className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 text-sm"
-                    >
-                      <p className="font-medium text-slate-100">{member.name}</p>
-                      <p className="mt-0.5 text-xs text-slate-400">
-                        {member.role || "Staff"}
-                      </p>
-                      <p className="text-xs text-slate-400">
-                        Phone: {member.phone || "N/A"}
-                      </p>
-                      <p className="mt-1 text-[11px] text-slate-500">
-                        Specialization: {member.specialization || "N/A"}
-                      </p>
+                        {booking.status === "confirmed" && (
+                          <motion.button
+                            whileTap={tap}
+                            onClick={() =>
+                              handleBookingAction(booking._id, "completed")
+                            }
+                            disabled={busy}
+                            className="inline-flex items-center gap-1.5 border border-[#67DCE5]/60 px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.08em] text-[#67DCE5] transition-colors duration-300 hover:bg-[#67DCE5]/10 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            <CheckCircle className="h-3.5 w-3.5" />
+                            {busy ? "..." : "Complete"}
+                          </motion.button>
+                        )}
+                      </div>
                     </motion.div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-sm text-slate-400">No staff added yet.</p>
-              )}
-            </motion.div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="border-y border-white/[0.07] py-16 text-center text-xs font-semibold uppercase tracking-[0.22em] text-[#A5A29B]">
+                No bookings yet for this shop.
+              </p>
+            )}
           </div>
+        )}
+
+        {/* Staff */}
+        <div className="mt-20 border-t border-white/[0.07] pt-16 sm:mt-24 sm:pt-20">
+          <SectionHead eyebrow="The Team">
+            Staff <span className="text-[#67DCE5]">members.</span>
+          </SectionHead>
+
+          {shop.staff?.length ? (
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.15 }}
+              variants={stagger}
+              className="grid grid-cols-1 border-t border-white/[0.07] md:grid-cols-2"
+            >
+              {shop.staff.map((member, i) => (
+                <motion.div
+                  key={i}
+                  variants={fadeUp}
+                  className="group border-b border-white/[0.07] py-8 md:px-8 md:[&:nth-child(2n+1)]:border-r md:[&:nth-child(2n+1)]:pl-0"
+                >
+                  <span className="mb-4 block text-xs font-semibold tracking-[0.22em] text-[#67DCE5]/75">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <p className="text-2xl font-bold tracking-[-0.015em] text-[#F5F3EE]">
+                    {member.name}
+                  </p>
+                  <p className="mt-1.5 text-xs font-semibold uppercase tracking-[0.22em] text-[#A5A29B]">
+                    {member.role || "Staff"}
+                  </p>
+                  <p className="mt-4 text-sm text-[#A5A29B]">
+                    Phone: {member.phone || "N/A"}
+                  </p>
+                  <p className="mt-1 text-sm text-[#A5A29B]">
+                    Specialization: {member.specialization || "N/A"}
+                  </p>
+                  <div className="mt-6 h-px w-10 bg-white/10 transition-all duration-500 group-hover:w-16 group-hover:bg-[#67DCE5]/70" />
+                </motion.div>
+              ))}
+            </motion.div>
+          ) : (
+            <p className="text-sm text-[#A5A29B]">No staff added yet.</p>
+          )}
         </div>
-
-        <style jsx global>{`
-          html,
-          body {
-            cursor: auto !important;
-            overflow-x: hidden;
-          }
-
-          * {
-            cursor: auto !important;
-          }
-
-          @media (hover: none) {
-            html,
-            body,
-            * {
-              cursor: auto !important;
-            }
-          }
-        `}</style>
       </div>
-    </>
+    </section>
   );
 }

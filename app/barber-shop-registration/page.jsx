@@ -3,13 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import axios from "axios";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
-  MapPin,
-  Building2,
-  Clock,
   AlertCircle,
   CheckCircle,
   Plus,
@@ -20,8 +15,81 @@ import {
   Loader,
 } from "lucide-react";
 
+const fadeUp = {
+  hidden: { opacity: 0, y: 28 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] },
+  },
+};
+
+const stagger = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.12 } },
+};
+
+const inputCls =
+  "w-full border border-white/10 bg-[#08090A] px-4 py-3 text-sm text-[#F5F3EE] placeholder:text-[#A5A29B]/60 transition-colors duration-300 focus:border-[#67DCE5]/70 focus:outline-none [color-scheme:dark]";
+
+const selectCls = `${inputCls} appearance-none`;
+
+const btnPrimary =
+  "inline-flex items-center justify-center gap-2 bg-[#67DCE5] px-7 py-3.5 text-sm font-semibold uppercase tracking-[0.08em] text-[#04191B] transition-colors duration-300 hover:bg-[#8FE7EE] disabled:cursor-not-allowed disabled:opacity-50";
+
+const btnOutline =
+  "inline-flex items-center justify-center gap-2 border border-white/10 px-6 py-3.5 text-sm font-semibold uppercase tracking-[0.08em] text-[#EDEBE6] transition-colors duration-300 hover:border-[#67DCE5]/70 hover:text-[#67DCE5] disabled:cursor-not-allowed disabled:opacity-50";
+
+const btnGhost =
+  "inline-flex items-center gap-2 border-b border-white/15 pb-1.5 text-sm font-medium text-[#EDEBE6] transition-colors duration-300 hover:border-[#67DCE5]/70 hover:text-[#67DCE5]";
+
+const Eyebrow = ({ children }) => (
+  <p className="mb-6 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#67DCE5]/80">
+    <span className="h-px w-8 bg-[#67DCE5]/60" />
+    {children}
+  </p>
+);
+
+const Field = ({ label, hint, children }) => (
+  <div className="min-w-0">
+    <label className="mb-2 block text-[11px] font-semibold uppercase tracking-[0.22em] text-[#A5A29B]">
+      {label}
+    </label>
+    {children}
+    {hint && <p className="mt-2 text-xs text-[#A5A29B]/80">{hint}</p>}
+  </div>
+);
+
+const FormSection = ({ number, eyebrow, title, action, children }) => (
+  <motion.section
+    initial="hidden"
+    whileInView="visible"
+    viewport={{ once: true, amount: 0.1 }}
+    variants={stagger}
+    className="border-t border-white/[0.07] py-12 sm:py-16"
+  >
+    <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-16">
+      <motion.div variants={fadeUp}>
+        <span className="mb-5 block text-xs font-semibold tracking-[0.22em] text-[#67DCE5]/75">
+          {number}
+        </span>
+        <Eyebrow>{eyebrow}</Eyebrow>
+        <h2 className="text-3xl font-bold uppercase leading-[1.02] tracking-[-0.03em] text-[#F5F3EE] sm:text-4xl">
+          {title}
+        </h2>
+        {action && <div className="mt-6">{action}</div>}
+      </motion.div>
+
+      <motion.div variants={fadeUp} className="min-w-0">
+        {children}
+      </motion.div>
+    </div>
+  </motion.section>
+);
+
 export default function BarberRegistrationPage() {
   const router = useRouter();
+  const prefersReducedMotion = useReducedMotion();
   const [loading, setLoading] = useState(false);
   const [fetchingLocation, setFetchingLocation] = useState(false);
   const [error, setError] = useState("");
@@ -225,242 +293,132 @@ export default function BarberRegistrationPage() {
   };
 
   // SUBMIT
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
+    setSuccess("");
 
-
-//   const handleSubmit = async (e) => {
-//   e.preventDefault();
-//   setLoading(true);
-//   setError("");
-//   setSuccess("");
-
-//   try {
-//     if (!formData.shopName.trim()) {
-//       setError("Shop name is required");
-//       setLoading(false);
-//       return;
-//     }
-
-//     if (
-//       !formData.address.trim() ||
-//       !formData.city.trim() ||
-//       !formData.state.trim()
-//     ) {
-//       setError("Complete address is required");
-//       setLoading(false);
-//       return;
-//     }
-
-//     if (formData.services.length === 0 || !formData.services[0].name) {
-//       setError("Add at least one service");
-//       setLoading(false);
-//       return;
-//     }
-
-//     if (formData.latitude && formData.longitude && !validateCoordinates()) {
-//       setError(
-//         "Please enter valid latitude (-90 to 90) and longitude (-180 to 180)"
-//       );
-//       setLoading(false);
-//       return;
-//     }
-
-//     const lat = parseFloat(formData.latitude);
-//     const lng = parseFloat(formData.longitude);
-
-//     const coordinatesArray =
-//       !isNaN(lat) && !isNaN(lng) ? [lng, lat] : [];
-
-//     const locationPayload = {
-//       address: formData.address,
-//       city: formData.city,
-//       state: formData.state,
-//       zipCode: formData.zipCode || "",
-//       coordinates: coordinatesArray,
-//     };
-
-//     const userId =
-//       typeof window !== "undefined"
-//         ? localStorage.getItem("userId")
-//         : "";
-
-//     const payload = {
-//       barberOwner: userId || "",
-//       shopName: formData.shopName,
-//       description: formData.description,
-//       location: locationPayload,
-//       services: formData.services.map((s) => ({
-//         name: s.name,
-//         price: Number(s.price),
-//         duration: Number(s.duration),
-//         category: s.category,
-//         description: s.description || "",
-//         isActive: true,
-//       })),
-//       workingHours: cleanWorkingHours(formData.workingHours),
-//       staff: cleanStaff(formData.staff),
-//     };
-
-//     const token =
-//       typeof window !== "undefined"
-//         ? localStorage.getItem("token")
-//         : null;
-
-//     const response = await axios.post(
-//       "http://localhost:5000/api/barbers/register-shop",
-//       payload,
-//       {
-//         headers: {
-//           Authorization: token ? `Bearer ${token}` : "",
-//           // "Content-Type": "application/json", // optional
-//         },
-//       }
-//     );
-
-//     if (response.data.success) {
-//       setSuccess("✅ Shop registered successfully! Redirecting...");
-//       setTimeout(() => router.push("/barber-shop"), 2000);
-//     } else {
-//       setError(response.data.message || "Failed to register shop");
-//     }
-//   } catch (err) {
-//     console.error(
-//       "❌ Registration error:",
-//       err?.response?.data || err?.message
-//     );
-//     setError(err?.response?.data?.message || "Failed to register shop");
-//   } finally {
-//     setLoading(false);
-//   }
-// };
-
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  setLoading(true);
-  setError("");
-  setSuccess("");
-
-  try {
-    if (!formData.shopName.trim()) {
-      setError("Shop name is required");
-      setLoading(false);
-      return;
-    }
-
-    if (
-      !formData.address.trim() ||
-      !formData.city.trim() ||
-      !formData.state.trim()
-    ) {
-      setError("Complete address is required");
-      setLoading(false);
-      return;
-    }
-
-    if (formData.services.length === 0 || !formData.services[0].name) {
-      setError("Add at least one service");
-      setLoading(false);
-      return;
-    }
-
-    if (formData.latitude && formData.longitude && !validateCoordinates()) {
-      setError(
-        "Please enter valid latitude (-90 to 90) and longitude (-180 to 180)"
-      );
-      setLoading(false);
-      return;
-    }
-
-    // ---- LOCATION BUILD (lng, lat) ----
-    const lat = parseFloat(formData.latitude);
-    const lng = parseFloat(formData.longitude);
-
-    const coordinatesArray =
-      !isNaN(lat) && !isNaN(lng) ? [lng, lat] : []; // [longitude, latitude]
-
-    const locationPayload = {
-      address: formData.address,
-      city: formData.city,
-      state: formData.state,
-      zipCode: formData.zipCode || "",
-      coordinates: coordinatesArray,
-    };
-
-    // ---- OWNER ID ----
-    const userId =
-      typeof window !== "undefined" ? localStorage.getItem("userId") : "";
-
-    // ---- FormData (multipart) ----
-    const submitFormData = new FormData();
-
-    submitFormData.append("barberOwner", userId || "");
-    submitFormData.append("shopName", formData.shopName);
-    submitFormData.append("description", formData.description || "");
-
-    // BACKEND: parseLocationForValidation + controller dono
-    // `location` ko JSON string expect kar rahe hain
-    submitFormData.append("location", JSON.stringify(locationPayload));
-
-    // services
-    submitFormData.append(
-      "services",
-      JSON.stringify(
-        formData.services.map((s) => ({
-          name: s.name,
-          price: Number(s.price),
-          duration: Number(s.duration),
-          category: s.category,
-          description: s.description || "",
-          isActive: true,
-        }))
-      )
-    );
-
-    // working hours
-    submitFormData.append(
-      "workingHours",
-      JSON.stringify(cleanWorkingHours(formData.workingHours))
-    );
-
-    // staff
-    submitFormData.append("staff", JSON.stringify(cleanStaff(formData.staff)));
-
-    // image (single, optional)
-    if (formData.image) {
-      submitFormData.append("image", formData.image); // field name MUST be "image"
-    }
-
-    const token =
-      typeof window !== "undefined" ? localStorage.getItem("token") : null;
-
-    const response = await axios.post(
-      `${process.env.NEXT_PUBLIC_API_URL}/api/barbers/register-shop`,
-      submitFormData,
-      {
-        headers: {
-          Authorization: token ? `Bearer ${token}` : "",
-          "Content-Type": "multipart/form-data",
-        },
+    try {
+      if (!formData.shopName.trim()) {
+        setError("Shop name is required");
+        setLoading(false);
+        return;
       }
-    );
 
-    if (response.data.success) {
-      setSuccess("✅ Shop registered successfully! Redirecting...");
-      setTimeout(() => router.push("/barber-shop"), 2000);
-    } else {
-      setError(response.data.message || "Failed to register shop");
+      if (
+        !formData.address.trim() ||
+        !formData.city.trim() ||
+        !formData.state.trim()
+      ) {
+        setError("Complete address is required");
+        setLoading(false);
+        return;
+      }
+
+      if (formData.services.length === 0 || !formData.services[0].name) {
+        setError("Add at least one service");
+        setLoading(false);
+        return;
+      }
+
+      if (formData.latitude && formData.longitude && !validateCoordinates()) {
+        setError(
+          "Please enter valid latitude (-90 to 90) and longitude (-180 to 180)"
+        );
+        setLoading(false);
+        return;
+      }
+
+      // ---- LOCATION BUILD (lng, lat) ----
+      const lat = parseFloat(formData.latitude);
+      const lng = parseFloat(formData.longitude);
+
+      const coordinatesArray =
+        !isNaN(lat) && !isNaN(lng) ? [lng, lat] : []; // [longitude, latitude]
+
+      const locationPayload = {
+        address: formData.address,
+        city: formData.city,
+        state: formData.state,
+        zipCode: formData.zipCode || "",
+        coordinates: coordinatesArray,
+      };
+
+      // ---- OWNER ID ----
+      const userId =
+        typeof window !== "undefined" ? localStorage.getItem("userId") : "";
+
+      // ---- FormData (multipart) ----
+      const submitFormData = new FormData();
+
+      submitFormData.append("barberOwner", userId || "");
+      submitFormData.append("shopName", formData.shopName);
+      submitFormData.append("description", formData.description || "");
+
+      // BACKEND: parseLocationForValidation + controller dono
+      // `location` ko JSON string expect kar rahe hain
+      submitFormData.append("location", JSON.stringify(locationPayload));
+
+      // services
+      submitFormData.append(
+        "services",
+        JSON.stringify(
+          formData.services.map((s) => ({
+            name: s.name,
+            price: Number(s.price),
+            duration: Number(s.duration),
+            category: s.category,
+            description: s.description || "",
+            isActive: true,
+          }))
+        )
+      );
+
+      // working hours
+      submitFormData.append(
+        "workingHours",
+        JSON.stringify(cleanWorkingHours(formData.workingHours))
+      );
+
+      // staff
+      submitFormData.append("staff", JSON.stringify(cleanStaff(formData.staff)));
+
+      // image (single, optional)
+      if (formData.image) {
+        submitFormData.append("image", formData.image); // field name MUST be "image"
+      }
+
+      const token =
+        typeof window !== "undefined" ? localStorage.getItem("token") : null;
+
+      const response = await axios.post(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/barbers/register-shop`,
+        submitFormData,
+        {
+          headers: {
+            Authorization: token ? `Bearer ${token}` : "",
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+
+      if (response.data.success) {
+        setSuccess("✅ Shop registered successfully! Redirecting...");
+        setTimeout(() => router.push("/barber-shop"), 2000);
+      } else {
+        setError(response.data.message || "Failed to register shop");
+      }
+    } catch (err) {
+      console.error(
+        "❌ Registration error:",
+        err?.response?.data || err?.message
+      );
+      setError(err?.response?.data?.message || "Failed to register shop");
+    } finally {
+      setLoading(false);
     }
-  } catch (err) {
-    console.error(
-      "❌ Registration error:",
-      err?.response?.data || err?.message
-    );
-    setError(err?.response?.data?.message || "Failed to register shop");
-  } finally {
-    setLoading(false);
-  }
-};
-
-
+  };
 
   const days = [
     "monday",
@@ -472,88 +430,116 @@ const handleSubmit = async (e) => {
     "sunday",
   ];
 
+  const serviceOptions = [
+    ["haircut", "Haircut"],
+    ["beard", "Beard"],
+    ["styling", "Styling"],
+    ["treatment", "Treatment"],
+    ["wash", "Wash"],
+    ["other", "Other"],
+  ];
+
+  const removeBtnCls =
+    "inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#A5A29B] transition-colors duration-300 hover:text-red-300";
+
+  const tap = prefersReducedMotion ? undefined : { scale: 0.98 };
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-950 to-black px-4 sm:px-6 lg:px-8">
-      <div className="max-w-4xl mx-auto py-12">
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-teal-500/20 rounded-full mb-4">
-            <Building2 className="w-8 h-8 text-teal-400" />
-          </div>
-          <h1 className="text-4xl sm:text-5xl font-bold text-white mb-3">
-            Register Your Barbershop
-          </h1>
-          <p className="text-gray-400 text-lg">
-            Set up your business profile and start accepting bookings
-          </p>
-        </div>
+    <div className="relative min-h-screen w-full overflow-hidden bg-[#08090A] text-[#EDEBE6]">
+      <div className="mx-auto w-full max-w-7xl px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24">
+        {/* Hero */}
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={stagger}
+          className="mb-16 max-w-4xl sm:mb-20 lg:mb-24"
+        >
+          <motion.div variants={fadeUp}>
+            <Eyebrow>BarberBook / Shop Registration</Eyebrow>
+          </motion.div>
+          <motion.h1
+            variants={fadeUp}
+            className="text-5xl font-bold uppercase leading-[0.95] tracking-[-0.04em] text-[#F5F3EE] sm:text-6xl lg:text-8xl"
+          >
+            Register your <span className="text-[#67DCE5]">shop.</span>
+          </motion.h1>
+          <motion.p
+            variants={fadeUp}
+            className="mt-7 max-w-xl text-base leading-relaxed text-[#A5A29B] sm:text-lg"
+          >
+            Set up your business profile and start accepting bookings.
+          </motion.p>
+        </motion.div>
 
-        {error && (
-          <div className="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-lg flex items-start space-x-3">
-            <AlertCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-            <p className="text-red-300 text-sm">{error}</p>
-          </div>
-        )}
+        {/* Messages */}
+        <AnimatePresence>
+          {error && (
+            <motion.div
+              key="error"
+              role="alert"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="mb-6 flex items-start gap-3 border-l-2 border-red-400/70 bg-[#0D0F11] px-4 py-3"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-300" strokeWidth={1.5} />
+              <p className="text-sm text-red-300">{error}</p>
+            </motion.div>
+          )}
 
-        {success && (
-          <div className="mb-6 p-4 bg-green-500/10 border border-green-500/30 rounded-lg flex items-start space-x-3">
-            <CheckCircle className="w-5 h-5 text-green-400 flex-shrink-0 mt-0.5" />
-            <p className="text-green-300 text-sm">{success}</p>
-          </div>
-        )}
+          {success && (
+            <motion.div
+              key="success"
+              role="status"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="mb-6 flex items-start gap-3 border-l-2 border-[#67DCE5]/70 bg-[#0D0F11] px-4 py-3"
+            >
+              <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#67DCE5]" strokeWidth={1.5} />
+              <p className="text-sm text-[#EDEBE6]">{success}</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
-        <form onSubmit={handleSubmit} className="space-y-8">
+        <form onSubmit={handleSubmit}>
           {/* Shop Information */}
-          <section className="bg-gray-900/50 backdrop-blur-md border border-gray-800 rounded-2xl p-6 sm:p-8 shadow-lg">
-            <h2 className="text-2xl font-bold text-white mb-6 flex items-center space-x-2">
-              <Building2 className="w-6 h-6 text-teal-400" />
-              <span>Shop Information</span>
-            </h2>
-            <div className="space-y-4">
-              <div>
-                <Label className="text-white font-semibold mb-2 block">
-                  Shop Name *
-                </Label>
-                <Input
+          <FormSection number="01" eyebrow="The Basics" title="Shop information.">
+            <div className="space-y-6">
+              <Field label="Shop Name *">
+                <input
                   type="text"
                   name="shopName"
                   value={formData.shopName}
                   onChange={handleInputChange}
                   placeholder="Enter shop name"
-                  className="bg-gray-800/50 border border-gray-700 text-white placeholder:text-gray-600 focus:border-teal-500/50"
+                  className={inputCls}
                   required
                 />
-              </div>
+              </Field>
 
-              <div>
-                <Label className="text-white font-semibold mb-2 block">
-                  Description
-                </Label>
+              <Field label="Description">
                 <textarea
                   name="description"
                   value={formData.description}
                   onChange={handleInputChange}
                   placeholder="Tell customers about your shop"
-                  rows={3}
-                  className="w-full bg-gray-800/50 border border-gray-700 text-white placeholder:text-gray-600 focus:border-teal-500/50 rounded-lg p-3 resize-none"
+                  rows={4}
+                  className={`${inputCls} resize-none`}
                 />
-              </div>
+              </Field>
             </div>
-          </section>
+          </FormSection>
 
           {/* Image */}
-          <section className="bg-gray-900/50 backdrop-blur-md border border-gray-800 rounded-2xl p-6 sm:p-8 shadow-lg">
-            <h2 className="text-2xl font-bold text-white mb-6 flex items-center space-x-2">
-              <ImageIcon className="w-6 h-6 text-teal-400" />
-              <span>Shop Image</span>
-            </h2>
-
-            <div className="space-y-4">
-              <div>
-                <Label className="text-gray-300 text-sm mb-2 block">
-                  Upload Shop Image (Optional - One image only)
-                </Label>
-                <label className="w-full bg-teal-500/20 text-teal-300 hover:bg-teal-500/30 border-2 border-dashed border-teal-500/50 rounded-lg px-4 py-6 flex items-center justify-center space-x-2 transition cursor-pointer">
-                  <ImageIcon className="w-5 h-5" />
+          <FormSection number="02" eyebrow="Visual Identity" title="Shop image.">
+            <div className="space-y-5">
+              <Field
+                label="Upload Shop Image (Optional - One image only)"
+                hint="Supported formats: JPG, PNG, WebP | Max 5MB"
+              >
+                <label className="flex w-full cursor-pointer items-center justify-center gap-3 border border-dashed border-white/20 bg-[#0D0F11] px-4 py-10 text-sm text-[#A5A29B] transition-colors duration-300 hover:border-[#67DCE5]/70 hover:text-[#67DCE5]">
+                  <ImageIcon className="h-5 w-5" strokeWidth={1.5} />
                   <span>Click to select image</span>
                   <input
                     type="file"
@@ -562,418 +548,341 @@ const handleSubmit = async (e) => {
                     className="hidden"
                   />
                 </label>
-
-                <p className="text-gray-400 text-xs mt-2">
-                  ℹ️ Supported formats: JPG, PNG, WebP | Max 5MB
-                </p>
-              </div>
+              </Field>
 
               {imagePreview && (
-                <div className="relative">
-                  <div className="relative w-full max-w-sm mx-auto bg-gray-800 rounded-lg overflow-hidden aspect-square">
+                <motion.div
+                  initial={{ opacity: 0, y: 16 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <div className="relative aspect-[16/10] w-full overflow-hidden border border-white/[0.07] bg-[#0D0F11]">
                     <img
                       src={imagePreview}
                       alt="Selected image"
-                      className="w-full h-full object-cover"
+                      className="h-full w-full object-cover"
                     />
                     <button
                       type="button"
+                      aria-label="Remove image"
                       onClick={removeImage}
-                      className="absolute top-2 right-2 bg-red-500/90 hover:bg-red-600 rounded-full p-2 transition"
+                      className="absolute right-4 top-4 flex h-10 w-10 items-center justify-center border border-white/10 bg-[#08090A]/85 text-[#EDEBE6] transition-colors duration-300 hover:border-red-400/50 hover:text-red-300"
                     >
-                      <X className="w-5 h-5 text-white" />
+                      <X className="h-4 w-4" strokeWidth={1.5} />
                     </button>
                   </div>
 
-                  <div className="p-3 bg-teal-500/10 border border-teal-500/30 rounded-lg mt-3">
-                    <p className="text-teal-300 text-sm">
-                      ✓ Image selected: {formData.image?.name}
-                    </p>
-                  </div>
-                </div>
+                  <p className="mt-3 break-all border-l-2 border-[#67DCE5]/60 pl-3 text-sm text-[#EDEBE6]">
+                    Image selected: {formData.image?.name}
+                  </p>
+                </motion.div>
               )}
             </div>
-          </section>
+          </FormSection>
 
           {/* Location */}
-          <section className="bg-gray-900/50 backdrop-blur-md border border-gray-800 rounded-2xl p-6 sm:p-8 shadow-lg">
-            <h2 className="text-2xl font-bold text-white mb-6 flex items-center space-x-2">
-              <MapPin className="w-6 h-6 text-teal-400" />
-              <span>Location</span>
-            </h2>
-            <div className="space-y-4">
-              <div>
-                <Label className="text-white font-semibold mb-2 block">
-                  Address *
-                </Label>
-                <Input
+          <FormSection number="03" eyebrow="Where To Find You" title="Location.">
+            <div className="space-y-6">
+              <Field label="Address *">
+                <input
                   type="text"
                   name="address"
                   value={formData.address}
                   onChange={handleInputChange}
                   placeholder="Street address"
-                  className="bg-gray-800/50 border border-gray-700 text-white placeholder:text-gray-600 focus:border-teal-500/50"
+                  className={inputCls}
                   required
                 />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <Label className="text-white font-semibold mb-2 block">
-                    City *
-                  </Label>
-                  <Input
+              </Field>
+
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+                <Field label="City *">
+                  <input
                     type="text"
                     name="city"
                     value={formData.city}
                     onChange={handleInputChange}
                     placeholder="City"
-                    className="bg-gray-800/50 border border-gray-700 text-white placeholder:text-gray-600 focus:border-teal-500/50"
+                    className={inputCls}
                     required
                   />
-                </div>
-                <div>
-                  <Label className="text-white font-semibold mb-2 block">
-                    State *
-                  </Label>
-                  <Input
+                </Field>
+                <Field label="State *">
+                  <input
                     type="text"
                     name="state"
                     value={formData.state}
                     onChange={handleInputChange}
                     placeholder="State"
-                    className="bg-gray-800/50 border border-gray-700 text-white placeholder:text-gray-600 focus:border-teal-500/50"
+                    className={inputCls}
                     required
                   />
-                </div>
-                <div>
-                  <Label className="text-white font-semibold mb-2 block">
-                    Zip Code
-                  </Label>
-                  <Input
+                </Field>
+                <Field label="Zip Code">
+                  <input
                     type="text"
                     name="zipCode"
                     value={formData.zipCode}
                     onChange={handleInputChange}
                     placeholder="Zip code"
-                    className="bg-gray-800/50 border border-gray-700 text-white placeholder:text-gray-600 focus:border-teal-500/50"
+                    className={inputCls}
                   />
-                </div>
+                </Field>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <Label className="text-white font-semibold mb-2 block">
-                    Latitude
-                  </Label>
-                  <Input
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+                <Field label="Latitude" hint="e.g., 26.919700">
+                  <input
                     type="number"
                     step="0.000001"
                     name="latitude"
                     value={formData.latitude}
                     onChange={handleInputChange}
                     placeholder="Latitude (-90 to 90)"
-                    className="bg-gray-800/50 border border-gray-700 text-white placeholder:text-gray-600 focus:border-teal-500/50"
+                    className={inputCls}
                   />
-                  <p className="text-gray-400 text-xs mt-1">
-                    ℹ️ e.g., 26.919700
-                  </p>
-                </div>
-                <div>
-                  <Label className="text-white font-semibold mb-2 block">
-                    Longitude
-                  </Label>
-                  <Input
+                </Field>
+                <Field label="Longitude" hint="e.g., 80.704400">
+                  <input
                     type="number"
                     step="0.000001"
                     name="longitude"
                     value={formData.longitude}
                     onChange={handleInputChange}
                     placeholder="Longitude (-180 to 180)"
-                    className="bg-gray-800/50 border border-gray-700 text-white placeholder:text-gray-600 focus:border-teal-500/50"
+                    className={inputCls}
                   />
-                  <p className="text-gray-400 text-xs mt-1">
-                    ℹ️ e.g., 80.704400
-                  </p>
-                </div>
+                </Field>
               </div>
 
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={handleFetchCoordinates}
-                  disabled={fetchingLocation}
-                  className="flex-1 bg-gradient-to-r from-cyan-500/20 to-blue-500/20 hover:from-cyan-500/30 hover:to-blue-500/30 border border-cyan-500/50 text-cyan-300 font-semibold py-2 rounded-lg flex items-center justify-center space-x-2 transition disabled:opacity-50"
-                >
-                  {fetchingLocation ? (
-                    <>
-                      <Loader className="w-4 h-4 animate-spin" />
-                      <span>Fetching...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Navigation className="w-4 h-4" />
-                      <span>Auto-Fetch Coordinates</span>
-                    </>
-                  )}
-                </button>
-              </div>
+              <motion.button
+                type="button"
+                whileTap={tap}
+                onClick={handleFetchCoordinates}
+                disabled={fetchingLocation}
+                className={`${btnOutline} w-full`}
+              >
+                {fetchingLocation ? (
+                  <>
+                    <Loader className="h-4 w-4 animate-spin" />
+                    <span>Fetching...</span>
+                  </>
+                ) : (
+                  <>
+                    <Navigation className="h-4 w-4" strokeWidth={1.5} />
+                    <span>Auto-Fetch Coordinates</span>
+                  </>
+                )}
+              </motion.button>
             </div>
-          </section>
+          </FormSection>
 
           {/* Services */}
-          <section className="bg-gray-900/50 backdrop-blur-md border border-gray-800 rounded-2xl p-6 sm:p-8 shadow-lg">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-white flex items-center space-x-2">
-                <span>💇</span>
-                <span>Services</span>
-              </h2>
-              <Button
-                type="button"
-                onClick={addService}
-                className="bg-teal-500/20 text-teal-300 hover:bg-teal-500/30 border border-teal-500/50 rounded-lg px-3 py-1 text-sm flex items-center space-x-1"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Service</span>
-              </Button>
-            </div>
+          <FormSection
+            number="04"
+            eyebrow="What You Offer"
+            title="Services."
+            action={
+              <button type="button" onClick={addService} className={btnGhost}>
+                <Plus className="h-4 w-4" strokeWidth={1.5} />
+                Add Service
+              </button>
+            }
+          >
             <div className="space-y-4">
               {formData.services.map((service, idx) => (
                 <div
                   key={idx}
-                  className="p-4 border border-gray-700/50 bg-gray-800/20 rounded-lg space-y-3"
+                  className="border border-white/[0.07] bg-[#0D0F11] p-5 sm:p-6"
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="text-white font-semibold">
+                  <div className="mb-5 flex items-center justify-between">
+                    <h4 className="text-lg font-bold tracking-[-0.015em] text-[#F5F3EE]">
                       Service {idx + 1}
                     </h4>
                     {formData.services.length > 1 && (
-                      <Button
+                      <button
                         type="button"
+                        aria-label={`Remove service ${idx + 1}`}
                         onClick={() => removeService(idx)}
-                        className="bg-red-500/20 text-red-300 hover:bg-red-500/30 border border-red-500/50 rounded p-1"
+                        className={removeBtnCls}
                       >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                        <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                        Remove
+                      </button>
                     )}
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <Label className="text-gray-300 text-sm mb-1 block">
-                        Service Name *
-                      </Label>
+
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <Field label="Service Name *">
                       <select
                         value={service.name}
                         onChange={(e) =>
                           handleServiceChange(idx, "name", e.target.value)
                         }
-                        className="
-                          w-full
-                          bg-gray-800/60
-                          border border-gray-700
-                          text-white
-                          rounded-lg
-                          px-3 py-2.5
-                          text-sm
-                          focus:outline-none
-                          focus:border-teal-500
-                          focus:ring-1
-                          focus:ring-teal-500
-                          transition
-                          appearance-none
-                        "
+                        className={selectCls}
                         required
                       >
                         <option value="">Select Service</option>
-                        <option value="haircut">Haircut</option>
-                        <option value="beard">Beard</option>
-                        <option value="styling">Styling</option>
-                        <option value="treatment">Treatment</option>
-                        <option value="wash">Wash</option>
-                        <option value="other">Other</option>
+                        {serviceOptions.map(([v, l]) => (
+                          <option key={v} value={v}>
+                            {l}
+                          </option>
+                        ))}
                       </select>
-                    </div>
-                    <div>
-                      <Label className="text-gray-300 text-sm mb-1 block">
-                        Price (₹) *
-                      </Label>
-                      <Input
+                    </Field>
+                    <Field label="Price (₹) *">
+                      <input
                         type="number"
                         value={service.price}
                         onChange={(e) =>
                           handleServiceChange(idx, "price", e.target.value)
                         }
                         placeholder="Price"
-                        className="bg-gray-700/50 border border-gray-600 text-white placeholder:text-gray-500 text-sm"
+                        className={inputCls}
                         required
                       />
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <Label className="text-gray-300 text-sm mb-1 block">
-                        Duration (min) *
-                      </Label>
-                      <Input
+                    </Field>
+                    <Field label="Duration (min) *">
+                      <input
                         type="number"
                         value={service.duration}
                         onChange={(e) =>
                           handleServiceChange(idx, "duration", e.target.value)
                         }
                         placeholder="30"
-                        className="bg-gray-700/50 border border-gray-600 text-white placeholder:text-gray-500 text-sm"
+                        className={inputCls}
                         required
                       />
-                    </div>
-                    <div>
-                      <Label className="text-gray-300 text-sm mb-1 block">
-                        Category
-                      </Label>
+                    </Field>
+                    <Field label="Category">
                       <select
                         value={service.category}
                         onChange={(e) =>
                           handleServiceChange(idx, "category", e.target.value)
                         }
-                        className="w-full bg-gray-700/50 border border-gray-600 text-white rounded px-3 py-2 text-sm"
+                        className={selectCls}
                       >
-                        <option value="haircut">Haircut</option>
-                        <option value="beard">Beard</option>
-                        <option value="styling">Styling</option>
-                        <option value="treatment">Treatment</option>
-                        <option value="wash">Wash</option>
-                        <option value="other">Other</option>
+                        {serviceOptions.map(([v, l]) => (
+                          <option key={v} value={v}>
+                            {l}
+                          </option>
+                        ))}
                       </select>
-                    </div>
+                    </Field>
                   </div>
                 </div>
               ))}
             </div>
-          </section>
+          </FormSection>
 
           {/* Working Hours */}
-          <section className="bg-gray-900/50 backdrop-blur-md border border-gray-800 rounded-2xl p-6 sm:p-8 shadow-lg">
-            <h2 className="text-2xl font-bold text-white mb-6 flex items-center space-x-2">
-              <Clock className="w-6 h-6 text-teal-400" />
-              <span>Working Hours</span>
-            </h2>
-            <div className="space-y-3">
+          <FormSection number="05" eyebrow="When You're Open" title="Working hours.">
+            <div className="border-t border-white/[0.07]">
               {days.map((day) => (
-                <div key={day} className="flex items-center space-x-3">
-                  <label className="flex items-center space-x-2 cursor-pointer flex-shrink-0">
+                <div
+                  key={day}
+                  className="flex flex-col gap-3 border-b border-white/[0.07] py-4 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <label className="flex cursor-pointer items-center gap-3">
                     <input
                       type="checkbox"
                       checked={formData.workingHours[day].isOpen}
                       onChange={(e) =>
-                        handleWorkingHoursChange(
-                          day,
-                          "isOpen",
-                          e.target.checked
-                        )
+                        handleWorkingHoursChange(day, "isOpen", e.target.checked)
                       }
-                      className="rounded border-gray-600 text-teal-500"
+                      className="h-4 w-4 accent-[#67DCE5]"
                     />
-                    <span className="text-white font-semibold capitalize w-20">
+                    <span className="w-28 text-sm font-semibold uppercase capitalize tracking-[0.12em] text-[#EDEBE6]">
                       {day}
                     </span>
                   </label>
-                  {formData.workingHours[day].isOpen && (
-                    <div className="flex items-center space-x-2 flex-1">
-                      <Input
+
+                  {formData.workingHours[day].isOpen ? (
+                    <div className="flex items-center gap-3">
+                      <input
                         type="time"
                         value={formData.workingHours[day].start}
                         onChange={(e) =>
                           handleWorkingHoursChange(day, "start", e.target.value)
                         }
-                        className="bg-gray-800/50 border border-gray-700 text-white w-24 text-sm"
+                        className={`${inputCls} w-32 py-2.5`}
                       />
-                      <span className="text-gray-400">to</span>
-                      <Input
+                      <span className="text-xs uppercase tracking-[0.18em] text-[#A5A29B]">
+                        to
+                      </span>
+                      <input
                         type="time"
                         value={formData.workingHours[day].end}
                         onChange={(e) =>
                           handleWorkingHoursChange(day, "end", e.target.value)
                         }
-                        className="bg-gray-800/50 border border-gray-700 text-white w-24 text-sm"
+                        className={`${inputCls} w-32 py-2.5`}
                       />
                     </div>
+                  ) : (
+                    <span className="text-xs font-semibold uppercase tracking-[0.22em] text-[#A5A29B]/60">
+                      Closed
+                    </span>
                   )}
                 </div>
               ))}
             </div>
-          </section>
+          </FormSection>
 
-          {/* Staff Members */}
-          <section className="bg-gray-900/50 backdrop-blur-md border border-gray-800 rounded-2xl p-6 sm:p-8 shadow-lg">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold text-white">Staff Members</h2>
-              <Button
-                type="button"
-                onClick={addStaff}
-                className="bg-teal-500/20 text-teal-300 hover:bg-teal-500/30 border border-teal-500/50 rounded-lg px-3 py-1 text-sm flex items-center space-x-1"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Staff</span>
-              </Button>
-            </div>
-
+          {/* Staff */}
+          <FormSection
+            number="06"
+            eyebrow="The Team"
+            title="Staff members."
+            action={
+              <button type="button" onClick={addStaff} className={btnGhost}>
+                <Plus className="h-4 w-4" strokeWidth={1.5} />
+                Add Staff
+              </button>
+            }
+          >
             <div className="space-y-4">
               {formData.staff.map((member, idx) => (
                 <div
                   key={idx}
-                  className="p-4 border border-gray-700/50 bg-gray-800/20 rounded-lg space-y-3"
+                  className="border border-white/[0.07] bg-[#0D0F11] p-5 sm:p-6"
                 >
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="text-white font-semibold">
+                  <div className="mb-5 flex items-center justify-between">
+                    <h4 className="text-lg font-bold tracking-[-0.015em] text-[#F5F3EE]">
                       Staff {idx + 1}
                     </h4>
                     {formData.staff.length > 1 && (
-                      <Button
+                      <button
                         type="button"
+                        aria-label={`Remove staff ${idx + 1}`}
                         onClick={() => removeStaff(idx)}
-                        className="bg-red-500/20 text-red-300 hover:bg-red-500/30 border border-red-500/50 rounded p-1"
+                        className={removeBtnCls}
                       >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                        <Trash2 className="h-4 w-4" strokeWidth={1.5} />
+                        Remove
+                      </button>
                     )}
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <Label className="text-gray-300 text-sm mb-1 block">
-                        Name
-                      </Label>
-                      <Input
+
+                  <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <Field label="Name">
+                      <input
                         type="text"
                         value={member.name}
                         onChange={(e) =>
                           handleStaffChange(idx, "name", e.target.value)
                         }
                         placeholder="Staff name"
-                        className="bg-gray-700/50 border border-gray-600 text-white placeholder:text-gray-500 text-sm"
+                        className={inputCls}
                       />
-                    </div>
-                    <div>
-                      <Label className="text-gray-300 text-sm mb-1 block">
-                        Role
-                      </Label>
+                    </Field>
+                    <Field label="Role">
                       <select
                         value={member.role}
                         onChange={(e) =>
                           handleStaffChange(idx, "role", e.target.value)
                         }
-                        className="
-                          w-full
-                          bg-gray-800/60
-                          border border-gray-700
-                          text-white
-                          rounded-lg
-                          px-3 py-2.5
-                          text-sm
-                          focus:outline-none
-                          focus:border-teal-500
-                          focus:ring-1
-                          focus:ring-teal-500
-                          transition
-                          appearance-none
-                        "
+                        className={selectCls}
                       >
                         <option value="">Select Role</option>
                         <option value="barber">Barber</option>
@@ -981,63 +890,56 @@ const handleSubmit = async (e) => {
                         <option value="manager">Manager</option>
                         <option value="other">Other</option>
                       </select>
-                    </div>
-                  </div>
-                  <div>
-                    <Label className="text-gray-300 text-sm mb-1 block">
-                      Phone
-                    </Label>
-                    <Input
-                      type="tel"
-                      value={member.phone}
-                      onChange={(e) =>
-                        handleStaffChange(idx, "phone", e.target.value)
-                      }
-                      placeholder="Phone number"
-                      className="bg-gray-700/50 border border-gray-600 text-white placeholder:text-gray-500 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <Label className="text-gray-300 text-sm mb-1 block">
-                      Specialization
-                    </Label>
-                    <Input
-                      type="text"
-                      value={member.specialization}
-                      onChange={(e) =>
-                        handleStaffChange(idx, "specialization", e.target.value)
-                      }
-                      placeholder="e.g., Hair Styling, Beard Trimming"
-                      className="bg-gray-700/50 border border-gray-600 text-white placeholder:text-gray-500 text-sm"
-                    />
+                    </Field>
+                    <Field label="Phone">
+                      <input
+                        type="tel"
+                        value={member.phone}
+                        onChange={(e) =>
+                          handleStaffChange(idx, "phone", e.target.value)
+                        }
+                        placeholder="Phone number"
+                        className={inputCls}
+                      />
+                    </Field>
+                    <Field label="Specialization">
+                      <input
+                        type="text"
+                        value={member.specialization}
+                        onChange={(e) =>
+                          handleStaffChange(idx, "specialization", e.target.value)
+                        }
+                        placeholder="e.g., Hair Styling, Beard Trimming"
+                        className={inputCls}
+                      />
+                    </Field>
                   </div>
                 </div>
               ))}
             </div>
-          </section>
+          </FormSection>
 
-          {/* Submit Buttons */}
-          <div className="flex gap-4">
-            <Button
+          {/* Submit */}
+          <div className="flex flex-col gap-4 border-t border-white/[0.07] pt-12 sm:flex-row sm:items-center">
+            <motion.button
               type="submit"
+              whileTap={tap}
               disabled={loading}
-              className="flex-1 py-3 bg-gradient-to-r from-teal-500 to-teal-600 hover:from-teal-600 hover:to-teal-700 disabled:opacity-50 text-black font-semibold rounded-lg transition"
+              className={`${btnPrimary} sm:min-w-56`}
             >
               {loading ? "Registering..." : "Register Shop"}
-            </Button>
-            <Button
+            </motion.button>
+            <motion.button
               type="button"
+              whileTap={tap}
               onClick={() => router.back()}
-              className="flex-1 py-3 bg-gray-700 hover:bg-gray-600 text-white font-semibold rounded-lg transition"
+              className={btnOutline}
             >
               Cancel
-            </Button>
+            </motion.button>
           </div>
         </form>
       </div>
     </div>
   );
 }
-
-
-
